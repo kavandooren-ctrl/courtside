@@ -11,7 +11,7 @@ from courtside.train import ART
 
 ui.page_setup("In-game")
 st.title("In-game win probability")
-st.caption("Replay any 2025-26 game. The probability updates after every play, starting from the pre-game model's estimate.")
+st.caption("Win chance after every play of a 2025-26 game. Filter, pick a game, then a moment.")
 
 
 @st.cache_resource
@@ -28,15 +28,29 @@ def states():
 m, feats, expl = ingame()
 S = states(); g, _ = ui.test_games()
 g = g[g.GAME_ID.isin(set(S.GAME_ID))].sort_values("DATE")
-pre = st.session_state.pop("replay", None)
+pre = st.session_state.pop("replay", None) or st.query_params.get("game")
 teams_ = sorted(set(g.HOME_TEAM))
 dflt = g.set_index("GAME_ID").loc[pre, "HOME_TEAM"] if pre in set(g.GAME_ID) else st.session_state.get("team", "OKC")
-c1, c2 = st.columns([1, 3])
+if pre in set(g.GAME_ID) and st.session_state.get("team") in teams_:
+    r0 = g.set_index("GAME_ID").loc[pre]
+    dflt = st.session_state["team"] if st.session_state["team"] in (r0.HOME_TEAM, r0.AWAY_TEAM) else dflt
+c1, c2, c3, c4 = st.columns(4)
 team = c1.selectbox("Team", teams_, index=teams_.index(dflt) if dflt in teams_ else 0)
 sub = g[(g.HOME_TEAM == team) | (g.AWAY_TEAM == team)]
+ss_ = sorted(set(sub.SEASON)); seas = c2.multiselect("Season", ss_, default=ss_, help="Play-by-play is available for 2025-26.")
+TY = {"Regular Season": "Regular season", "PlayIn": "Play-in", "Playoffs": "Playoffs"}
+ty_ = [k for k in TY if k in set(sub.SEASON_TYPE)]
+typ = c3.multiselect("Games", ty_, default=ty_, format_func=TY.get)
+opp_all = sorted(set(sub.HOME_TEAM) | set(sub.AWAY_TEAM) - {team})
+opp = c4.multiselect("Opponent(s)", opp_all, placeholder="All opponents")
+sub = sub[sub.SEASON.isin(seas) & sub.SEASON_TYPE.isin(typ)]
+if opp:
+    sub = sub[sub.HOME_TEAM.isin(opp) | sub.AWAY_TEAM.isin(opp)]
+if not len(sub):
+    st.info("No games for this selection."); st.stop()
 labels = {r.GAME_ID: f"{r.DATE:%d %b %Y} · {r.AWAY_TEAM} {r.AWAY_PTS:.0f} @ {r.HOME_TEAM} {r.HOME_PTS:.0f}" for _, r in sub.iterrows()}
 ids = list(labels)
-gid = c2.selectbox("Game", ids, format_func=labels.get, index=ids.index(pre) if pre in ids else len(ids) - 1)
+gid = st.selectbox(f"Game ({len(ids)} match)", ids, format_func=labels.get, index=ids.index(pre) if pre in ids else len(ids) - 1)
 row = g.set_index("GAME_ID").loc[gid]; h, a = row.HOME_TEAM, row.AWAY_TEAM
 s = S[S.GAME_ID == gid].reset_index(drop=True)
 s["ELAPSED"] = np.where(s.PERIOD <= 4, 2880 - s.SECS_LEFT, 2880 + (s.PERIOD - 5) * 300 + (300 - s.SECS_LEFT)) / 60
@@ -58,10 +72,8 @@ fig.update_layout(height=380, margin=dict(l=10, r=10, t=10, b=30), showlegend=Fa
                   xaxis=dict(title="Minutes played", gridcolor=ui.GRID_C), yaxis=dict(title=f"{h} win probability (%)", range=[0, 100], gridcolor=ui.GRID_C),
                   paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
 st.subheader(f"{ui.name(a)} @ {ui.name(h)}")
-c = st.columns(3)
-c[0].metric("Pre-game", f"{s.PRE_P.iloc[0]:.0%} {h}")
-c[1].metric("Final", f"{a} {row.AWAY_PTS:.0f} - {h} {row.HOME_PTS:.0f}")
-c[2].metric("Biggest single swing", f"{top.SWING.abs().max() * 100:.0f} pts")
+ui.leds([(f"{s.PRE_P.iloc[0]:.0%}", f"{h} pre-game win chance", ui.HOME_C), (f"{row.AWAY_PTS:.0f}-{row.HOME_PTS:.0f}", f"final · {a} - {h}"),
+         (f"{top.SWING.abs().max() * 100:.0f} pts", "biggest single-play swing")])
 periods = sorted(s.PERIOD.unique())
 pc, cc, mc = st.columns([3, 1, 1])
 per = pc.radio("Quarter", periods, index=min(1, len(periods) - 1), horizontal=True,
@@ -81,27 +93,39 @@ with st.expander("Biggest swings"):
     st.markdown(f"- Q{int(r.PERIOD)} {int(r.SECS_LEFT % 720 // 60) if r.PERIOD <= 4 else int(r.SECS_LEFT // 60)}:{int(r.SECS_LEFT % 60):02d} · "
                 f"{r.description}: **{r.SWING * 100:+.0f} pts** for {h} (score {a} {int(r.scoreAway)}-{int(r.scoreHome)} {h})")
 
-st.subheader("Why this probability at this moment?")
+st.subheader("Why this probability at this moment?", help="SHAP values of the in-game model, grouped into four drivers that always appear "
+             "in the same order. The orange number is the situation behind each bar. The start is the model's average over all game moments.")
 X = pd.DataFrame([st_row]).reindex(columns=feats).astype(float)
 sv = expl.shap_values(X); sv = sv[1] if isinstance(sv, list) else sv
 base = float(np.atleast_1d(expl.expected_value)[-1])
 sv = pd.Series(sv[0], index=feats)
-# merge related terms into three readable drivers
-groups = {"Score margin": ["MARGIN", "MARGIN_PER_SQRT"], "Pre-game team strength": ["PRE_LOGIT", "PRE_X_TIME"],
-          "Time left": ["SECS_LEFT", "LOG_SECS", "PERIOD"], "Possession": ["HOME_POSS"]}
-gsv = pd.Series({k_: sv[v].sum() for k_, v in groups.items()})
-steps, s0, s1 = [], 1 / (1 + np.exp(-base)) * 100, None
-cur = base
-for k_, v in gsv.reindex(gsv.abs().sort_values(ascending=False).index).items():
-    p0, p1 = 1 / (1 + np.exp(-cur)), 1 / (1 + np.exp(-(cur + v))); steps.append((k_, (p1 - p0) * 100)); cur += v
-s1 = 1 / (1 + np.exp(-cur)) * 100
-c1, c2 = st.columns([3, 2])
-c1.plotly_chart(ui.waterfall_fig(steps, s0, s1, h, a, height=300), width="stretch")
-c2.markdown(f"**Q{int(st_row.PERIOD)}, {a} {int(st_row.scoreAway)} - {h} {int(st_row.scoreHome)}**")
-c2.markdown(f"Last play: {st_row.description}")
-for k_, v in steps:
-    c2.markdown(f"- {k_}: {v:+.1f} pts for {h}")
+groups = {"Score margin": ["MARGIN", "MARGIN_PER_SQRT"], "Time left": ["SECS_LEFT", "LOG_SECS", "PERIOD"],
+          "Pre-game team strength": ["PRE_LOGIT", "PRE_X_TIME"], "Possession": ["HOME_POSS"]}
+mg = int(st_row.scoreHome - st_row.scoreAway); left_s = int(st_row.SECS_LEFT)
+vals = [f"{h} {mg:+d}" if mg else "tied", f"{left_s // 60}:{left_s % 60:02d} left" + (" in OT" if st_row.PERIOD > 4 else ""),
+        f"{h} {s.PRE_P.iloc[0]:.0%} pre-game", {1: f"{h} ball", -1: f"{a} ball"}.get(int(st_row.HOME_POSS), "unknown")]
+steps, cur = [], base
+for k_, v in groups.items():
+    d_ = sv[v].sum(); steps.append((k_, (1 / (1 + np.exp(-(cur + d_))) - 1 / (1 + np.exp(-cur))) * 100)); cur += d_
+s0, s1 = 1 / (1 + np.exp(-base)) * 100, 1 / (1 + np.exp(-cur)) * 100
+c1, c2 = st.columns([3, 1])
+c1.plotly_chart(ui.waterfall_fig(steps, s0, s1, h, a, height=330, values=vals, start_label="Average moment"), width="stretch")
+with c2:
+    st.markdown(ui.led(f"{s1:.0f}%", f"{h} win chance now", ui.HOME_C), unsafe_allow_html=True)
+    st.markdown(ui.led(f"{int(st_row.scoreAway)}-{int(st_row.scoreHome)}", f"{a} - {h} · Q{int(st_row.PERIOD)}" if st_row.PERIOD <= 4 else f"{a} - {h} · OT"),
+                unsafe_allow_html=True)
+    st.caption(f"Last play: {st_row.description}")
+
 im = json.load(open(os.path.join(ART, "ingame_metrics.json")))
-with st.expander("How accurate is the in-game model? (2025-26, never seen in training)"):
-    st.dataframe(pd.DataFrame(im["checkpoints"]).T.rename(columns={"games": "Games", "lgb_logloss": "Log loss", "lgb_acc": "Winner picked",
-                 "leader_wins": "Team leading wins", "logit_logloss": "Log loss (logistic)"}), width="stretch")
+st.subheader("How good is the live model?", help="Tested on every 2025-26 game, which the model never saw. At each moment we ask: "
+             "did the team the model favoured win? We compare with the simplest rule: 'the team that is ahead wins'.")
+ck = pd.DataFrame(im["checkpoints"]).T
+fig2 = go.Figure()
+fig2.add_bar(x=ck.index, y=ck.lgb_acc, name="Model's favourite wins", marker_color=ui.HOME_C, text=[f"{v:.0%}" for v in ck.lgb_acc], textposition="outside")
+fig2.add_bar(x=ck.index, y=ck.leader_wins, name="Team ahead wins", marker_color=ui.MARKET_C, text=[f"{v:.0%}" for v in ck.leader_wins], textposition="outside")
+fig2.update_layout(height=300, barmode="group", yaxis=dict(range=[0.5, 1.02], tickformat=".0%", gridcolor=ui.GRID_C), margin=dict(l=10, r=10, t=10, b=30),
+                   legend=dict(orientation="h", y=1.12), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+st.plotly_chart(fig2, width="stretch")
+st.caption("Early in the game the model clearly beats 'whoever leads', because it also knows which team is stronger. "
+           "In the last minutes the score says almost everything, so both are about equal. The model's real advantage there is "
+           "honest percentages (a 3-point lead with a minute left is likely, not certain).")
