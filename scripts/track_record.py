@@ -43,7 +43,9 @@ def main():
         g, _, _ = Predictor().slate(today, sched=sched, inj=inj)
         g = g.assign(ESPN_ID=g.ESPN_ID.astype(str), DATE=today.date().isoformat(),
                      LOGGED_AT=pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d %H:%M UTC"))
-        new = g[~g.ESPN_ID.isin(set(rec.ESPN_ID))].reindex(columns=COLS)
+        # games not tipped off yet: replace any earlier log with the latest pre-game numbers
+        rec = rec[~rec.ESPN_ID.isin(set(g.ESPN_ID))]
+        new = g.reindex(columns=COLS)
         rec = pd.concat([rec, new], ignore_index=True) if len(rec) else new
     rec = rec.reindex(columns=COLS)
     os.makedirs(os.path.dirname(PATH), exist_ok=True)
