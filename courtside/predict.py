@@ -66,7 +66,7 @@ class Predictor:
         fut = sched.assign(GAME_ID=lambda d: "F" + d.ESPN_ID.astype(str), SEASON=LIVE_SEASON)
         inj = inj if inj is not None else {}
         outs = outs_override if outs_override is not None else live.outs_from_injuries(inj)
-        games, detail, _ = F.build_features(tg, pg, sz, future=fut, outs=outs, elo_init=self.elo_init, only_future=True)
+        games, detail, self.tl = F.build_features(tg, pg, sz, future=fut, outs=outs, elo_init=self.elo_init, only_future=True)
         cols = ["GAME_ID", "ESPN_ID", "TIP", "STATE", "DETAIL", "LINE_TEXT", "HOME_LINE", "MARKET_PROB"]
         g = games[games.FUTURE == 1].merge(fut.reindex(columns=cols).drop_duplicates("GAME_ID"), on="GAME_ID", how="left")
         if "MARKET_PROB" not in g:

@@ -15,14 +15,17 @@ UNITS = {"D_ELO": "{:+.0f} Elo", "D_WINPCT": "{:+.0%}", "D_REST": "{:+.0f} days"
          "D_MARGIN10": "{:+.1f} pts", "D_MISSMIN": "{:+.0%}", "D_CONFRANK": "{:+.0f}", "D_GB10": "{:+.1f} games"}
 
 
-def page_setup(title):
+def page_setup(title, wide=False):
     st.markdown("""<style>
       @import url('https://fonts.googleapis.com/css2?family=DotGothic16&family=Oswald:wght@400;600;700&display=swap');
       h1,h2,h3{font-family:Oswald,sans-serif!important;letter-spacing:.5px;text-transform:uppercase}
       h1{color:#ffb000!important} [data-testid="stMetricValue"]{font-family:'DotGothic16',monospace;color:#ffb000}
       [data-testid="stMetricLabel"]{text-transform:uppercase;letter-spacing:1px;font-size:.75rem}
-      .stApp{background:radial-gradient(ellipse at 50% -20%,rgba(255,200,120,.10),transparent 50%),#07080c}
-      .block-container{padding-top:2rem;max-width:1200px}
+      .stApp{background:radial-gradient(ellipse at 50% -10%,rgba(255,220,150,.16),transparent 45%),
+        radial-gradient(ellipse at 12% 0%,rgba(255,255,255,.06),transparent 35%),radial-gradient(ellipse at 88% 0%,rgba(255,255,255,.06),transparent 35%),
+        linear-gradient(#05060a,#0b0d14 55%,#151826) fixed}
+      .block-container{padding-top:4.2rem;max-width:""" + ("100%" if wide else "1200px") + """}
+      [data-testid="stHeader"]{background:transparent}
       .cs-card{border:1px solid rgba(128,128,128,.25);border-radius:12px;padding:14px 16px;margin-bottom:12px}
       .cs-muted{color:rgba(128,128,128,1);font-size:.85rem}
       .cs-big{font-size:1.6rem;font-weight:700}
