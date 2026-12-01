@@ -1,65 +1,133 @@
-"""Courtside - Tonight's games."""
+"""Tonight: the arena jumbotron."""
 import datetime as dt
+import os
+from zoneinfo import ZoneInfo
+import joblib
 import numpy as np
 import pandas as pd
 import streamlit as st
-from zoneinfo import ZoneInfo
-from courtside import live, ui
+import streamlit.components.v1 as components
+from courtside import live, ui, jumbotron as J, teams as T
+from courtside.ingame import add_feats
+from courtside.train import ART
 
 ui.page_setup("Tonight")
 P = ui.predictor()
+BRU = ZoneInfo("Europe/Brussels")
 
 
-@st.cache_data(ttl=1800, show_spinner="Fetching tonight's games, odds and injuries from ESPN...")
-def get_slate(date):
+@st.cache_resource
+def ingame_model():
+    b = joblib.load(os.path.join(ART, "ingame_model.joblib")); return b["model"], b["feats"]
+
+
+@st.cache_data(ttl=1800, show_spinner="Warming up the scoreboard...")
+def pregame(date):
     sched = live.scoreboard(date)
+    if not len(sched):
+        return sched, pd.DataFrame(), pd.DataFrame(), {}
     try:
         inj = live.injuries()
     except Exception:
         inj = {}
-    g, detail, info = P.slate(date, sched=sched, inj=inj)
-    return g, detail, info, inj
+    g, detail, _ = P.slate(date, sched=sched, inj=inj)
+    return sched, g, detail, inj
 
 
-st.title("🏀 Courtside")
-st.caption("Explainable NBA win probabilities, side by side with the betting market.")
-today_et = dt.datetime.now(ZoneInfo("America/New_York")).date()
-date = st.date_input("Game day (US date)", today_et)
+@st.cache_data(ttl=25, show_spinner=False)
+def scores(date):
+    return live.scoreboard(date)
+
+
+def secs_left(period, clock):
+    try:
+        m, s = str(clock).split(":"); c = int(m) * 60 + float(s)
+    except ValueError:
+        c = 0.0
+    return (4 - period) * 720 + c if period <= 4 else c
+
+
+def faces(g, sb, inj):
+    m, feats = ingame_model()
+    sb = sb.set_index("ESPN_ID")
+    out = []
+    for _, r in g.sort_values("TIP").iterrows():
+        h, a = r.HOME_TEAM, r.AWAY_TEAM
+        s = sb.loc[r.ESPN_ID] if r.ESPN_ID in sb.index else r
+        state = s.get("STATE", "pre")
+        p = float(r.P_MODEL)
+        status, status_text, clock = "PRE", "TIP-OFF", ""
+        if state == "in":
+            X = pd.DataFrame([{"MARGIN": s.HOME_PTS - s.AWAY_PTS, "SECS_LEFT": secs_left(int(s.PERIOD), s.CLOCK),
+                               "HOME_POSS": 0, "PERIOD": int(s.PERIOD), "PRE_LOGIT": np.log(r.P_LOGIT / (1 - r.P_LOGIT))}])
+            p = float(m.predict_proba(add_feats(X)[feats])[:, 1][0])
+            status, clock = "LIVE", f"Q{int(s.PERIOD)} {s.CLOCK}" if s.PERIOD <= 4 else f"OT {s.CLOCK}"
+        elif state == "post":
+            right = (r.P_MODEL > .5) == (s.HOME_PTS > s.AWAY_PTS)
+            status, status_text = "FINAL", f"FINAL · MODEL {'✓' if right else '✗'}"
+        sv = P.shap_row(r)
+        steps, _, _ = ui.waterfall(sv, P.base, top=3)
+        tags = [f"{h if v > 0 else a} · {J.short(f)}" for f, v in steps if f != "Other factors"]
+        outs = [n.split(" ")[-1] for n, st_, _ in inj.get(h, []) + inj.get(a, []) if st_ == "Out"][:2]
+        tags += [f"OUT: {o}" for o in outs]
+        tip = pd.Timestamp(r.TIP)
+        mk = r.get("MARKET_PROB", np.nan)
+        out.append(dict(home=h, away=a, home_name=T.FULL_NAMES[h].split(" ")[-1], away_name=T.FULL_NAMES[a].split(" ")[-1],
+                        home_c=J.bright(T.COLORS[h]), away_c=J.bright(T.COLORS[a]),
+                        p=p, market=None if pd.isna(mk) else float(mk), edge=None if pd.isna(mk) else round((r.P_MODEL - mk) * 100),
+                        status=status, status_text=status_text, clock=clock, label="WIN PROBABILITY",
+                        home_pts=int(s.HOME_PTS) if pd.notna(s.get("HOME_PTS")) else 0, away_pts=int(s.AWAY_PTS) if pd.notna(s.get("AWAY_PTS")) else 0,
+                        tags=tags, t_bru=tip.tz_convert(BRU).strftime("%a %d %b · %H:%M"),
+                        t_loc=tip.tz_convert(T.tz_name(h)).strftime("%a %d %b · %H:%M"), city=T.CITY[h]))
+    return out
+
+
+today = dt.datetime.now(ZoneInfo("America/New_York")).date()
+c1, c2 = st.columns([3, 1])
+c1.title("Courtside")
+date = c2.date_input("US game day", today, label_visibility="collapsed")
 try:
-    g, detail, info, inj = get_slate(pd.Timestamp(date))
+    sched, g, detail, inj = pregame(pd.Timestamp(date))
 except Exception as e:
-    st.warning(f"Live data from ESPN is not reachable right now ({type(e).__name__}). "
-               "You can still explore every 2025-26 game on the **Game explainer** and **Backtest** pages.")
+    st.error(f"Scoreboard offline: ESPN not reachable ({type(e).__name__}). Replays and backtest still work.")
+    st.stop()
+
+if not len(g):
+    nxt = None
+    for k in range(1, 8):
+        try:
+            if len(live.scoreboard(pd.Timestamp(date) + pd.Timedelta(days=k))):
+                nxt = pd.Timestamp(date) + pd.Timedelta(days=k); break
+        except Exception:
+            break
+    st.markdown(f"### No games on this date{f' · next game day: {nxt:%a %d %b}' if nxt is not None else ''}")
+    try:
+        ysched, yg, _, yinj = pregame(pd.Timestamp(date) - pd.Timedelta(days=1))
+        if len(yg):
+            st.caption("Last night's results and how the model did:")
+            components.html(J.render(faces(yg, ysched, yinj)), height=610)
+    except Exception:
+        pass
     st.stop()
 
 st.session_state["slate"] = (str(date), g, detail, inj)
-if not len(g):
-    st.info("No NBA games on this date. Try another day, or explore the 2025-26 backtest.")
-    st.stop()
 
-st.caption(f"History up to {info['history_to']}" + (f", plus {info['topped_up']} recent results from ESPN" if info["topped_up"] else "")
-           + ". Injury report: ESPN. Bookmaker line: DraftKings via ESPN.")
-cols = st.columns(2)
+
+@st.fragment(run_every=30)
+def board():
+    try:
+        sb = scores(pd.Timestamp(date))
+    except Exception:
+        sb = sched
+        st.caption("Live data delayed: showing the last known scores.")
+    components.html(J.render(faces(g, sb, inj)), height=610)
+
+
+board()
+cols = st.columns(min(len(g), 6))
 for i, (_, r) in enumerate(g.sort_values("TIP").iterrows()):
-    h, a = r.HOME_TEAM, r.AWAY_TEAM
-    p = r.P_MODEL
-    fav, pf = (h, p) if p >= .5 else (a, 1 - p)
-    sv = P.shap_row(r)
-    steps, s0, s1 = ui.waterfall(sv, P.base, top=3)
-    tip = pd.Timestamp(r.TIP).tz_convert("Europe/Brussels").strftime("%a %H:%M") if pd.notna(r.TIP) else ""
-    mk = r.get("MARKET_PROB", np.nan)
-    gap = "" if pd.isna(mk) else f" · market {mk:.0%} {h} ({(p - mk) * 100:+.0f} pts)"
-    outs = {t: [n for n, s, _ in inj.get(t, []) if s in ("Out", "Doubtful")] for t in (h, a)}
-    with cols[i % 2]:
-        st.markdown(f"""<div class="cs-card">
-          <div class="cs-muted">{tip} Brussels · {r.DETAIL or ''}</div>
-          <div style="display:flex;justify-content:space-between;align-items:baseline">
-            <div><span class="cs-away">{ui.name(a)}</span> @ <span class="cs-home">{ui.name(h)}</span></div>
-            <div class="cs-big">{fav} {pf:.0%}</div></div>
-          <div class="cs-muted">Model {p:.0%} {h}{gap}</div>
-          <ul style="margin:.4rem 0 0 1rem;padding:0">{''.join(f"<li>{ui.reason(f, v, r, h, a)}</li>" for f, v in steps if f != 'Other factors')}</ul>
-          <div class="cs-muted" style="margin-top:.4rem">Out: {h}: {', '.join(outs[h]) or 'none'} · {a}: {', '.join(outs[a]) or 'none'}</div>
-        </div>""", unsafe_allow_html=True)
-        if st.button("Explain this game →", key=f"x{r.GAME_ID}"):
-            st.session_state["explain"] = ("live", r.GAME_ID)
-            st.switch_page("views/explainer.py")
+    if cols[i % len(cols)].button(f"🔍 {r.AWAY_TEAM} @ {r.HOME_TEAM}", key=f"x{r.GAME_ID}", width="stretch"):
+        st.session_state["explain"] = ("live", r.GAME_ID)
+        st.switch_page("views/explainer.py")
+st.caption("Big numbers: each team's win chance from the model (live games: updates every 30 s). White tick on the bar: the bookmakers. "
+           "Tags: the three factors that move the model most.")

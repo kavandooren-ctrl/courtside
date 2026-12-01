@@ -9,7 +9,7 @@ from . import teams as T
 from .predict import Predictor, waterfall, sigmoid
 from .train import ART
 
-HOME_C, AWAY_C, MARKET_C, GRID_C = "#257de0", "#f47230", "#8a8a8a", "rgba(128,128,128,0.18)"
+HOME_C, AWAY_C, MARKET_C, GRID_C = "#338ced", "#e76624", "#9c9c9c", "rgba(160,160,160,0.15)"
 UNITS = {"D_ELO": "{:+.0f} Elo", "D_WINPCT": "{:+.0%}", "D_REST": "{:+.0f} days", "D_KM10D": "{:+,.0f} km",
          "D_KM_LAST": "{:+,.0f} km", "D_NET10": "{:+.1f} pts/100", "D_NETSEASON": "{:+.1f} pts/100",
          "D_MARGIN10": "{:+.1f} pts", "D_MISSMIN": "{:+.0%}", "D_CONFRANK": "{:+.0f}", "D_GB10": "{:+.1f} games"}
@@ -17,6 +17,11 @@ UNITS = {"D_ELO": "{:+.0f} Elo", "D_WINPCT": "{:+.0%}", "D_REST": "{:+.0f} days"
 
 def page_setup(title):
     st.markdown("""<style>
+      @import url('https://fonts.googleapis.com/css2?family=DotGothic16&family=Oswald:wght@400;600;700&display=swap');
+      h1,h2,h3{font-family:Oswald,sans-serif!important;letter-spacing:.5px;text-transform:uppercase}
+      h1{color:#ffb000!important} [data-testid="stMetricValue"]{font-family:'DotGothic16',monospace;color:#ffb000}
+      [data-testid="stMetricLabel"]{text-transform:uppercase;letter-spacing:1px;font-size:.75rem}
+      .stApp{background:radial-gradient(ellipse at 50% -20%,rgba(255,200,120,.10),transparent 50%),#07080c}
       .block-container{padding-top:2rem;max-width:1200px}
       .cs-card{border:1px solid rgba(128,128,128,.25);border-radius:12px;padding:14px 16px;margin-bottom:12px}
       .cs-muted{color:rgba(128,128,128,1);font-size:.85rem}
@@ -81,7 +86,7 @@ def waterfall_fig(steps, start, end, home, away, height=420):
         orientation="h", y=names, x=vals, measure=measure, base=0,
         text=[f"{start:.0f}%"] + [f"{v:+.1f}" for v in vals[1:-1]] + [f"{end:.0f}%"], textposition="outside",
         increasing=dict(marker=dict(color=HOME_C)), decreasing=dict(marker=dict(color=AWAY_C)),
-        totals=dict(marker=dict(color="#191919" if False else "#6a4ce2")), connector=dict(line=dict(color=GRID_C, width=1)),
+        totals=dict(marker=dict(color="#ffb000")), connector=dict(line=dict(color=GRID_C, width=1)),
         hovertemplate="%{y}: %{x:.1f}<extra></extra>"))
     fig.update_layout(height=height, margin=dict(l=10, r=40, t=10, b=30), yaxis=dict(autorange="reversed"),
                       xaxis=dict(title=f"Win probability for {home} (%)  ·  blue pushes toward {home}, orange toward {away}",

@@ -67,12 +67,11 @@ class Predictor:
         inj = inj if inj is not None else {}
         outs = outs_override if outs_override is not None else live.outs_from_injuries(inj)
         games, detail, _ = F.build_features(tg, pg, sz, future=fut, outs=outs, elo_init=self.elo_init, only_future=True)
-        g = games[games.FUTURE == 1].merge(fut[["GAME_ID", "ESPN_ID", "TIP", "STATE", "DETAIL", "LINE_TEXT", "HOME_LINE",
-                                                 "MARKET_PROB"]].drop_duplicates("GAME_ID"), on="GAME_ID", how="left") \
-            if "LINE_TEXT" in fut else games[games.FUTURE == 1].merge(fut[["GAME_ID", "ESPN_ID", "TIP", "STATE", "DETAIL"]], on="GAME_ID")
+        cols = ["GAME_ID", "ESPN_ID", "TIP", "STATE", "DETAIL", "LINE_TEXT", "HOME_LINE", "MARKET_PROB"]
+        g = games[games.FUTURE == 1].merge(fut.reindex(columns=cols).drop_duplicates("GAME_ID"), on="GAME_ID", how="left")
         if "MARKET_PROB" not in g:
             g["MARKET_PROB"] = np.nan
-        if "HOME_LINE" in g:
+        if g["HOME_LINE"].notna().any():
             b = self.meta.get("spread_fit") or [-0.15, 0]
             g["MARKET_PROB"] = g["MARKET_PROB"].fillna(sigmoid(b[0] * g["HOME_LINE"] + b[1]))
         g = self.score(g)

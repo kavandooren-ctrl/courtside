@@ -89,14 +89,14 @@ if not live_mode:
     m4.metric("Result", f"{won} won", f"{row.AWAY_PTS:.0f}-{row.HOME_PTS:.0f}", delta_color="off")
 
 left, right = st.columns([3, 2])
-left.plotly_chart(ui.waterfall_fig(steps, s0, s1, h, a), use_container_width=True)
+left.plotly_chart(ui.waterfall_fig(steps, s0, s1, h, a), width="stretch")
 with right:
     st.markdown("**In plain English**")
     for f, v in steps:
         st.markdown(f"- {ui.reason(f, v, wi, h, a)}")
-    st.plotly_chart(ui.prob_bar(p_model, p_logit, mk, h, a), use_container_width=True)
+    st.plotly_chart(ui.prob_bar(p_model, p_logit, mk, h, a), width="stretch")
 
 with st.expander("All features for this game (home minus away)"):
     t = pd.DataFrame({"Feature": [ui.label(f) for f in P.feats], "Value": [wi.get(f) for f in P.feats],
                       "SHAP (log-odds)": [sv.get(f) for f in P.feats]}).sort_values("SHAP (log-odds)", key=abs, ascending=False)
-    st.dataframe(t, hide_index=True, use_container_width=True)
+    st.dataframe(t, hide_index=True, width="stretch")

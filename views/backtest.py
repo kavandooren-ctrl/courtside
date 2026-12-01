@@ -28,9 +28,9 @@ fig.add_bar(y=mt.model, x=mt.log_loss, orientation="h", marker_color=colors, tex
 fig.update_layout(height=300, margin=dict(l=10, r=40, t=10, b=30), yaxis=dict(autorange="reversed"),
                   xaxis=dict(range=[0.55, 0.70], title="Log loss (lower is better)", gridcolor=ui.GRID_C),
                   paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 st.dataframe(mt.rename(columns={"model": "Model", "log_loss": "Log loss", "brier": "Brier", "accuracy": "Accuracy", "auc": "AUC", "n": "Games"})
-             .style.format({"Log loss": "{:.4f}", "Brier": "{:.4f}", "Accuracy": "{:.1%}", "AUC": "{:.3f}"}), hide_index=True, use_container_width=True)
+             .style.format({"Log loss": "{:.4f}", "Brier": "{:.4f}", "Accuracy": "{:.1%}", "AUC": "{:.3f}"}), hide_index=True, width="stretch")
 st.markdown(f"LightGBM's log loss is **{d:+.4f}** versus the market (95% bootstrap interval {lo:+.4f} to {hi:+.4f}). "
             + ("The interval excludes zero: the market is genuinely better." if lo > 0 else "The interval includes zero: no significant difference."))
 
@@ -44,7 +44,7 @@ for name, col in [("LightGBM", ui.HOME_C), ("Logistic", "#00b894"), ("Bookmakers
 fig.update_layout(height=420, xaxis=dict(title="Predicted home win probability", tickformat=".0%", gridcolor=ui.GRID_C),
                   yaxis=dict(title="Actual home win rate", tickformat=".0%", gridcolor=ui.GRID_C), margin=dict(l=10, r=10, t=10, b=30),
                   paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", legend=dict(orientation="h", y=1.08))
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 
 st.subheader("When the model and the market disagree, who is right?")
 g = g.copy(); g["GAP"] = g.P_MODEL - g.MARKET_PROB
@@ -63,7 +63,7 @@ show = dis.sort_values("GAP", key=abs, ascending=False).head(25)
 st.dataframe(pd.DataFrame({"Date": show.DATE.dt.date, "Game": show.AWAY_TEAM + " @ " + show.HOME_TEAM,
                            "Score": show.AWAY_PTS.astype(int).astype(str) + "-" + show.HOME_PTS.astype(int).astype(str),
                            "Model (home)": show.P_MODEL, "Market (home)": show.MARKET_PROB, "Home won": show.HOME_WIN.astype(bool)})
-             .style.format({"Model (home)": "{:.0%}", "Market (home)": "{:.0%}"}), hide_index=True, use_container_width=True)
+             .style.format({"Model (home)": "{:.0%}", "Market (home)": "{:.0%}"}), hide_index=True, width="stretch")
 
 st.subheader("Accuracy by month")
 g["MONTH"] = g.DATE.dt.to_period("M").dt.to_timestamp()
@@ -75,4 +75,4 @@ for n, col in [("Model", ui.HOME_C), ("Bookmakers", ui.MARKET_C)]:
                     hovertemplate=f"{n} %{{x|%b %Y}}: %{{y:.1%}}<extra></extra>")
 fig.update_layout(height=320, yaxis=dict(tickformat=".0%", gridcolor=ui.GRID_C, title="Winners picked"), margin=dict(l=10, r=10, t=10, b=30),
                   paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", legend=dict(orientation="h", y=1.1))
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")

@@ -24,8 +24,20 @@ def american_to_prob(x):
     return -x / (-x + 100) if x < 0 else 100 / (x + 100)
 
 
+def _demo(date):
+    d = pd.Timestamp(date).normalize()
+    rows = [("1", "CHA", "WAS", "pre", 0, 0, 0, "", -3.5), ("2", "HOU", "LAL", "in", 78, 71, 3, "4:12", -5.5),
+            ("3", "DEN", "BOS", "post", 112, 118, 4, "0.0", -2.5), ("4", "GSW", "PHX", "pre", 0, 0, 0, "", -6.5)]
+    return pd.DataFrame([dict(ESPN_ID=i, DATE=d, TIP=(d + pd.Timedelta(hours=24 + k)).strftime("%Y-%m-%dT%H:%MZ"), HOME_TEAM=h,
+                              AWAY_TEAM=a, HOME_PTS=hp, AWAY_PTS=ap, STATE=s, DETAIL="", COMPLETED=s == "post", PERIOD=per,
+                              CLOCK=c, LINE_TEXT=f"{h} {l}", HOME_LINE=l) for k, (i, h, a, s, hp, ap, per, c, l) in enumerate(rows)])
+
+
 def scoreboard(date: pd.Timestamp) -> pd.DataFrame:
     """All games on a US date: teams, status, scores, DraftKings line and moneyline when listed."""
+    import os
+    if os.environ.get("COURTSIDE_DEMO"):
+        return _demo(date)
     js = _get("scoreboard", dates=pd.Timestamp(date).strftime("%Y%m%d"))
     rows = []
     for e in js.get("events", []):
@@ -36,7 +48,8 @@ def scoreboard(date: pd.Timestamp) -> pd.DataFrame:
                    HOME_TEAM=T.norm(h["team"]["abbreviation"]), AWAY_TEAM=T.norm(a["team"]["abbreviation"]),
                    HOME_PTS=pd.to_numeric(h.get("score"), errors="coerce"), AWAY_PTS=pd.to_numeric(a.get("score"), errors="coerce"),
                    STATE=e["status"]["type"].get("state"), DETAIL=e["status"]["type"].get("shortDetail"),
-                   COMPLETED=bool(e["status"]["type"].get("completed")))
+                   COMPLETED=bool(e["status"]["type"].get("completed")),
+                   PERIOD=e["status"].get("period", 0), CLOCK=e["status"].get("displayClock", ""))
         o = (c.get("odds") or [None])[0]
         if o:
             row["LINE_TEXT"] = o.get("details")
@@ -55,6 +68,9 @@ def scoreboard(date: pd.Timestamp) -> pd.DataFrame:
 
 def injuries() -> dict:
     """{team abbr: [(player name, status, short comment), ...]} for Out / Doubtful / Questionable / Day-To-Day."""
+    import os
+    if os.environ.get("COURTSIDE_DEMO"):
+        return {"LAL": [("Austin Reaves", "Out", "ankle")], "WAS": [("Kyshawn George", "Doubtful", "knee")]}
     js = _get("injuries")
     out = {}
     for t in js.get("injuries", []):
