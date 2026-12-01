@@ -1,3 +1,4 @@
+import os
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -6,21 +7,34 @@ from courtside import ui
 
 ui.page_setup("Backtest")
 m = ui.meta(); g, _ = ui.test_games(); mt = ui.csv("metrics.csv")
-st.title(f"Backtest: the full {m['test_season']} season")
-st.caption(f"Every model was trained on {m['train_seasons'][0]} to {m['val_season']} and never saw a single {m['test_season']} game. "
-           "The bookmaker probability comes from the closing point spread.")
+st.title("Backtest vs bookmakers")
+st.caption(f"{m['test_season']} season · never seen in training")
 
 d, lo, hi = m["lgb_minus_market_logloss"]
 best = mt.iloc[:-1].sort_values("log_loss").iloc[0]
 mkt = mt[mt.model.str.startswith("Bookmakers")].iloc[0]
-c = st.columns(4)
-c[0].metric("Games tested", f"{int(mkt.n):,}")
-c[1].metric("Best model picks the winner", f"{best.accuracy:.1%}", f"{best.model.split(' (')[0]}", delta_color="off")
-c[2].metric("Bookmakers pick the winner", f"{mkt.accuracy:.1%}")
-c[3].metric("Home team always", f"{mt.iloc[0].accuracy:.1%}")
+ui.leds([(f"{int(mkt.n):,}", "games tested"), (f"{best.accuracy:.1%}", "model picks winner", ui.HOME_C),
+         (f"{mkt.accuracy:.1%}", "bookmakers pick", ui.MARKET_C), (f"{mt.iloc[0].accuracy:.1%}", "home team always")])
+verdict = "Market better" if lo > 0 else ("Model better" if hi < 0 else "Close call")
+ui.leds([(f"{d:+.4f}", "model minus market log loss"), (f"{lo:+.3f} to {hi:+.3f}", "95% interval"), (verdict, "verdict")])
 
-st.subheader("The model ladder")
-st.markdown("Lower **log loss** is better: it punishes confident wrong predictions. It is the fairest score for probabilities.")
+tr_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "track_record.csv")
+tr = pd.read_csv(tr_path) if os.path.exists(tr_path) else pd.DataFrame()
+done = tr[tr.HOME_WIN.notna()] if len(tr) else tr
+st.subheader("Live record", help="Every evening at 17:00 Brussels a scheduled job saves the pre-game predictions, "
+             "and fills in the results the next day. These games were predicted before they were played.")
+if len(done):
+    yv = done.HOME_WIN.values
+    llf = lambda p: float(-(yv * np.log(p) + (1 - yv) * np.log(1 - p)).mean())
+    mk = done.dropna(subset=["MARKET_PROB"])
+    ui.leds([(f"{len(done)}", f"games since {pd.to_datetime(done.DATE).min():%d %b}"),
+             (f"{((done.P_MODEL > .5) == (done.HOME_WIN == 1)).mean():.0%}", "model picks winner", ui.HOME_C),
+             (f"{((mk.MARKET_PROB > .5) == (mk.HOME_WIN == 1)).mean():.0%}" if len(mk) else "-", "bookmakers pick", ui.MARKET_C),
+             (f"{llf(done.P_MODEL.clip(1e-4, 1 - 1e-4)):.3f}", "model log loss")])
+else:
+    st.caption("Starts filling from tonight's games.")
+
+st.subheader("The model ladder", help="Lower log loss is better: it punishes confident wrong predictions.")
 fig = go.Figure()
 colors = [ui.MARKET_C if s.startswith("Bookmakers") else ui.HOME_C for s in mt.model]
 fig.add_bar(y=mt.model, x=mt.log_loss, orientation="h", marker_color=colors, text=[f"{v:.3f}" for v in mt.log_loss],
@@ -29,12 +43,11 @@ fig.update_layout(height=300, margin=dict(l=10, r=40, t=10, b=30), yaxis=dict(au
                   xaxis=dict(range=[0.55, 0.70], title="Log loss (lower is better)", gridcolor=ui.GRID_C),
                   paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
 st.plotly_chart(fig, width="stretch")
-st.dataframe(mt.rename(columns={"model": "Model", "log_loss": "Log loss", "brier": "Brier", "accuracy": "Accuracy", "auc": "AUC", "n": "Games"})
-             .style.format({"Log loss": "{:.4f}", "Brier": "{:.4f}", "Accuracy": "{:.1%}", "AUC": "{:.3f}"}), hide_index=True, width="stretch")
-st.markdown(f"LightGBM's log loss is **{d:+.4f}** versus the market (95% bootstrap interval {lo:+.4f} to {hi:+.4f}). "
-            + ("The interval excludes zero: the market is genuinely better." if lo > 0 else "The interval includes zero: no significant difference."))
+with st.expander("All scores"):
+    st.dataframe(mt.rename(columns={"model": "Model", "log_loss": "Log loss", "brier": "Brier", "accuracy": "Accuracy", "auc": "AUC", "n": "Games"})
+                 .style.format({"Log loss": "{:.4f}", "Brier": "{:.4f}", "Accuracy": "{:.1%}", "AUC": "{:.3f}"}), hide_index=True, width="stretch")
 
-st.subheader("Calibration: when we say 70%, does it happen 70% of the time?")
+st.subheader("Calibration", help="When we say 70%, does it happen 70% of the time? Dots on the diagonal = honest probabilities.")
 fig = go.Figure()
 fig.add_scatter(x=[0, 1], y=[0, 1], mode="lines", line=dict(color=ui.GRID_C, dash="dot"), name="Perfect", hoverinfo="skip")
 for name, col in [("LightGBM", ui.HOME_C), ("Logistic", "#00b894"), ("Bookmakers", ui.MARKET_C)]:
@@ -46,7 +59,7 @@ fig.update_layout(height=420, xaxis=dict(title="Predicted home win probability",
                   paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", legend=dict(orientation="h", y=1.08))
 st.plotly_chart(fig, width="stretch")
 
-st.subheader("When the model and the market disagree, who is right?")
+st.subheader("Model vs market: who wins the disagreements?")
 g = g.copy(); g["GAP"] = g.P_MODEL - g.MARKET_PROB
 thr = st.slider("Minimum disagreement (percentage points)", 5, 25, 10)
 dis = g[g.GAP.abs() >= thr / 100].copy()
@@ -58,9 +71,9 @@ c = st.columns(3)
 c[0].metric("Games with that gap", len(dis))
 c[1].metric("Model log loss on them", f"{ll(dis.P_MODEL.clip(1e-4, 1 - 1e-4)):.3f}")
 c[2].metric("Market log loss on them", f"{ll(dis.MARKET_PROB.clip(1e-4, 1 - 1e-4)):.3f}")
-st.caption("The market usually wins these games: its line includes late injury news, rest decisions and lineups the model can't see.")
-show = dis.sort_values("GAP", key=abs, ascending=False).head(25)
-st.dataframe(pd.DataFrame({"Date": show.DATE.dt.date, "Game": show.AWAY_TEAM + " @ " + show.HOME_TEAM,
+with st.expander("Biggest disagreements"):
+  show = dis.sort_values("GAP", key=abs, ascending=False).head(25)
+  st.dataframe(pd.DataFrame({"Date": show.DATE.dt.date, "Game": show.AWAY_TEAM + " @ " + show.HOME_TEAM,
                            "Score": show.AWAY_PTS.astype(int).astype(str) + "-" + show.HOME_PTS.astype(int).astype(str),
                            "Model (home)": show.P_MODEL, "Market (home)": show.MARKET_PROB, "Home won": show.HOME_WIN.astype(bool)})
              .style.format({"Model (home)": "{:.0%}", "Market (home)": "{:.0%}"}), hide_index=True, width="stretch")

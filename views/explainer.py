@@ -8,7 +8,7 @@ ui.page_setup("Game explainer")
 P = ui.predictor()
 tg, tsv = ui.test_games()
 st.title("Game explainer")
-st.caption("Why does the model give this probability? Each bar is one reason, measured in percentage points (SHAP values).")
+st.caption("Each bar is one reason, in percentage points (SHAP).")
 
 sources = ["2025-26 season (backtest)"]
 slate = st.session_state.get("slate")

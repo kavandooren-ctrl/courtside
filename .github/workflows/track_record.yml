@@ -1,0 +1,24 @@
+name: Daily track record
+on:
+  schedule:
+    - cron: "0 16 * * *"   # 17:00 Brussels: before every NBA tip-off, after most injury news
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python scripts/track_record.py
+      - run: |
+          git config user.name "courtside-bot"
+          git config user.email "courtside-bot@users.noreply.github.com"
+          git add data/track_record.csv
+          git diff --cached --quiet || (git commit -m "Track record $(date -u +%F)" && git push)

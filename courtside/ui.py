@@ -27,7 +27,22 @@ def page_setup(title):
       .cs-muted{color:rgba(128,128,128,1);font-size:.85rem}
       .cs-big{font-size:1.6rem;font-weight:700}
       .cs-home{color:#257de0}.cs-away{color:#f47230}
+      .cs-led{background:#0b0d12;border:2px solid #1d2230;border-radius:10px;padding:14px 18px;text-align:center;
+        box-shadow:0 0 24px rgba(255,176,0,.08) inset;margin-bottom:12px}
+      .cs-led b{font-family:'DotGothic16',monospace;font-size:clamp(1.3rem,2.4vw,2.2rem);white-space:nowrap;color:#ffb000;font-weight:400;display:block;line-height:1.1}
+      .cs-led span{font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:1.5px;font-size:.78rem;color:#9aa0ad}
     </style>""", unsafe_allow_html=True)
+
+
+
+def led(value, label, color=None):
+    s = f" style='color:{color}'" if color else ""
+    return f"<div class='cs-led'><b{s}>{value}</b><span>{label}</span></div>"
+
+
+def leds(items):
+    for col, it in zip(st.columns(len(items)), items):
+        col.markdown(led(*it), unsafe_allow_html=True)
 
 
 @st.cache_resource
