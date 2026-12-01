@@ -5,3 +5,5 @@ TeamStatistics.csv
 PlayerStatistics.csv
 PlayByPlay.parquet
 *Extended.csv
+__pycache__/
+*.pyc
