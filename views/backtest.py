@@ -8,15 +8,23 @@ from courtside import ui
 ui.page_setup("Backtest")
 m = ui.meta(); g, _ = ui.test_games(); mt = ui.csv("metrics.csv")
 st.title("Backtest vs bookmakers")
-st.caption(f"{m['test_season']} season · never seen in training")
+st.markdown(f"""<div class='cs-card'><b style='color:#ffb000'>What is this page?</b> A fair exam for the model. We trained it on games up to
+{m['val_season']}, then let it predict every {m['test_season']} game before tip-off, as if it were live, and compared with what happened.<br>
+<b style='color:#ffb000'>Who are the bookmakers?</b> Betting companies (sportsbooks such as DraftKings). Their odds are the toughest
+benchmark there is: they employ analysts, see late injury news, and thousands of bettors put money on any mistake, which pushes
+the odds toward the truth. A model that gets close to the bookmakers is a good model.</div>""", unsafe_allow_html=True)
 
 d, lo, hi = m["lgb_minus_market_logloss"]
 best = mt.iloc[:-1].sort_values("log_loss").iloc[0]
 mkt = mt[mt.model.str.startswith("Bookmakers")].iloc[0]
-ui.leds([(f"{int(mkt.n):,}", "games tested"), (f"{best.accuracy:.1%}", "model picks winner", ui.HOME_C),
-         (f"{mkt.accuracy:.1%}", "bookmakers pick", ui.MARKET_C), (f"{mt.iloc[0].accuracy:.1%}", "home team always")])
+ui.leds([(f"{int(mkt.n):,}", "games tested", None, "Every game of the season, none seen during training."),
+         (f"{best.accuracy:.1%}", "model picks winner", ui.HOME_C, "How often the team our model favoured actually won."),
+         (f"{mkt.accuracy:.1%}", "bookmakers pick", ui.MARKET_C, "How often the bookmakers' favourite won."),
+         (f"{mt.iloc[0].accuracy:.1%}", "home team always", None, "Simplest possible rule: always pick the home team.")])
 verdict = "Market better" if lo > 0 else ("Model better" if hi < 0 else "Close call")
-ui.leds([(f"{d:+.4f}", "model minus market log loss"), (f"{lo:+.3f} to {hi:+.3f}", "95% interval"), (verdict, "verdict")])
+ui.leds([(f"{d:+.4f}", "model minus market log loss", None, "Log loss scores the percentages, not only the picks (lower is better). Positive = bookmakers were a bit better."),
+         (f"{lo:+.3f} to {hi:+.3f}", "95% interval", None, "Range the difference would fall in if we replayed the season many times. If it includes 0, the gap could be luck."),
+         (verdict, "verdict", None, "Whether the gap with the bookmakers is statistically real.")])
 
 tr_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "track_record.csv")
 tr = pd.read_csv(tr_path) if os.path.exists(tr_path) else pd.DataFrame()

@@ -4,7 +4,7 @@ import streamlit as st
 from courtside import ui
 
 ui.page_setup("Glossary")
-st.title("What the numbers mean")
+st.title("Glossary")
 
 # (term, what it tells you, how we calculate it)
 G = {

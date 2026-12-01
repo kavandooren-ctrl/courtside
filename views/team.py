@@ -43,8 +43,8 @@ s["PM"] = np.where(home, s.P_MODEL, 1 - s.P_MODEL)
 s["PK"] = np.where(home, s.MARKET_PROB, 1 - s.MARKET_PROB)
 s["RIGHT"] = (s.PM > .5) == s.WIN
 mk = s.dropna(subset=["PK"])
-ui.leds([(f"{s.WIN.sum()}-{(~s.WIN).sum()}", "record"), (f"{s.RIGHT.mean():.0%}", "model right (pre-game)", ui.HOME_C),
-         (f"{((mk.PK > .5) == mk.WIN).mean():.0%}" if len(mk) else "-", "bookmakers right", ui.MARKET_C), (f"{len(s)}", "games")])
+ui.leds([(f"{s.WIN.sum()}-{(~s.WIN).sum()}", "record", None, "Wins-losses in the selected games."), (f"{s.RIGHT.mean():.0%}", "model right (pre-game)", ui.HOME_C, "Share of the selected games where the model's pre-game favourite won."),
+         (f"{((mk.PK > .5) == mk.WIN).mean():.0%}" if len(mk) else "-", "bookmakers right", ui.MARKET_C, "Same for the bookmakers' favourite (only games with odds in our data)."), (f"{len(s)}", "games")])
 TH = {"Date": "", "Game": "vs = home game, @ = away game", "Result": "W/L and final score, this team first",
       "Model win % (pre-game)": "Our model's chance for this team BEFORE tip-off. The model never saw these games while training.",
       "Bookmakers": "The betting market's chance for this team before tip-off.", "Replay": "Open the play-by-play win-probability replay (available up to 19 Apr 2026)."}

@@ -22,3 +22,19 @@ c[2].markdown(CARD.format("Explain", """<ul style='margin:6px 0 0 -10px'>
 <li>Logistic coefficients as cross-check</li><li>Live drivers during games</li></ul>"""), unsafe_allow_html=True)
 st.caption("Limits: the market sees late lineup news the model can't. Past absences are rebuilt from who actually played. Not betting advice. "
            "Built with Python, scikit-learn, LightGBM, SHAP, Streamlit and Plotly, with an AI coding assistant, for the Vlerick Machine Learning course.")
+
+st.subheader("Method: what we chose, what the data decided")
+c1, c2 = st.columns(2)
+c1.markdown(CARD.format("Chosen by us (basketball sense + common practice)", """<ul style='margin:6px 0 0 -10px'>
+<li>The ~40 candidate factors (Elo, form, rest, travel, players out, ...)</li>
+<li>Exam design: train up to 2023-24, tune on 2024-25, test on 2025-26</li>
+<li>The models to compare: home always → Elo → logistic → LightGBM</li>
+<li>Elo settings copied from FiveThirtyEight (K=20, home court 100)</li>
+<li>Windows like 'last 10 games' and the LightGBM tree size</li></ul>"""), unsafe_allow_html=True)
+c2.markdown(CARD.format("Optimised from the data", f"""<ul style='margin:6px 0 0 -10px'>
+<li>Every weight in both models (fitted on {m['n_train']:,} training games)</li>
+<li>Regularisation strength of the logistic model: best of 5 values on 2024-25 (C={m['logit_C']})</li>
+<li>Number of trees in LightGBM: stopped when 2024-25 stopped improving ({m['lgb_trees']} trees)</li>
+<li>Which factors to keep: those that improved 2024-25 predictions ({len(m['features'])} of {len(m['all_features'])})</li>
+<li>Player rating weights (ridge regression on plus-minus) and the spread-to-probability curve</li></ul>"""), unsafe_allow_html=True)
+st.caption("The 2025-26 test season was used exactly once, at the end, so the reported scores are not tuned to it.")

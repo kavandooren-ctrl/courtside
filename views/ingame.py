@@ -72,8 +72,8 @@ fig.update_layout(height=380, margin=dict(l=10, r=10, t=10, b=30), showlegend=Fa
                   xaxis=dict(title="Minutes played", gridcolor=ui.GRID_C), yaxis=dict(title=f"{h} win probability (%)", range=[0, 100], gridcolor=ui.GRID_C),
                   paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
 st.subheader(f"{ui.name(a)} @ {ui.name(h)}")
-ui.leds([(f"{s.PRE_P.iloc[0]:.0%}", f"{h} pre-game win chance", ui.HOME_C), (f"{row.AWAY_PTS:.0f}-{row.HOME_PTS:.0f}", f"final · {a} - {h}"),
-         (f"{top.SWING.abs().max() * 100:.0f} pts", "biggest single-play swing")])
+ui.leds([(f"{s.PRE_P.iloc[0]:.0%}", f"{h} pre-game win chance", ui.HOME_C, "The pre-game model's estimate: the starting point of the curve."), (f"{row.AWAY_PTS:.0f}-{row.HOME_PTS:.0f}", f"final · {a} - {h}"),
+         (f"{top.SWING.abs().max() * 100:.0f} pts", "biggest single-play swing", None, "Largest change in win chance caused by one play.")])
 periods = sorted(s.PERIOD.unique())
 pc, cc, mc = st.columns([3, 1, 1])
 per = pc.radio("Quarter", periods, index=min(1, len(periods) - 1), horizontal=True,

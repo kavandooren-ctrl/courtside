@@ -29,6 +29,7 @@ def page_setup(title, wide=False):
       .cs-card{border:1px solid rgba(128,128,128,.25);border-radius:12px;padding:14px 16px;margin-bottom:12px}
       .cs-muted{color:rgba(128,128,128,1);font-size:.85rem}
       .cs-big{font-size:1.6rem;font-weight:700}
+      .cs-q{display:inline-block;width:15px;height:15px;line-height:14px;border:1px solid #888;border-radius:50%;font-size:10px;text-align:center;color:#aaa;cursor:help;margin-left:4px}
       .cs-home{color:#257de0}.cs-away{color:#f47230}
       .cs-led{background:#0b0d12;border:2px solid #1d2230;border-radius:10px;padding:14px 18px;text-align:center;
         box-shadow:0 0 24px rgba(255,176,0,.08) inset;margin-bottom:12px}
@@ -38,9 +39,10 @@ def page_setup(title, wide=False):
 
 
 
-def led(value, label, color=None):
+def led(value, label, color=None, tip=None):
     s = f" style='color:{color}'" if color else ""
-    return f"<div class='cs-led'><b{s}>{value}</b><span>{label}</span></div>"
+    q = f" <span class='cs-q' title='{tip}'>?</span>" if tip else ""
+    return f"<div class='cs-led'><b{s}>{value}</b><span>{label}</span>{q}</div>"
 
 
 def leds(items):
