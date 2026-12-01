@@ -1,0 +1,26 @@
+name: Late snapshot before tip-off
+on:
+  schedule:
+    - cron: "20 16 * * *"   # covers afternoon/evening tip-offs (US weekend matinees)
+    - cron: "20 22 * * *"   # covers the usual 00:00-04:30 Brussels tip-offs
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: late-snapshot
+  cancel-in-progress: false
+jobs:
+  late:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: |
+          git config user.name "courtside-bot"
+          git config user.email "courtside-bot@users.noreply.github.com"
+          python scripts/track_record.py --late

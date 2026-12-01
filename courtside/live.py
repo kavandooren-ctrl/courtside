@@ -97,3 +97,25 @@ def final_scores(start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
         if len(sb):
             frames.append(sb[sb.COMPLETED])
     return pd.concat(frames) if frames else pd.DataFrame()
+
+
+def starters(espn_id) -> tuple:
+    """Starting five per team from ESPN's game summary, when published (usually shortly before tip).
+    Returns ({team: [names]}, probe) where probe records what the summary contained, so we learn when lineups appear."""
+    js = _get("summary", event=str(espn_id))
+    out = {}
+    for tp in (js.get("boxscore") or {}).get("players", []) or []:
+        abbr = T.norm((tp.get("team") or {}).get("abbreviation", ""))
+        for st in tp.get("statistics", []) or []:
+            for a in st.get("athletes", []) or []:
+                if a.get("starter"):
+                    out.setdefault(abbr, []).append((a.get("athlete") or {}).get("displayName", "?"))
+    rosters = js.get("rosters") or []
+    for r in rosters:                                   # some ESPN sports publish lineups here instead
+        abbr = T.norm((r.get("team") or {}).get("abbreviation", ""))
+        for a in r.get("roster", []) or []:
+            if a.get("starter") and abbr not in out:
+                out.setdefault(abbr, []).append((a.get("athlete") or {}).get("displayName", "?"))
+    probe = {"keys": sorted(js.keys()), "box_teams": len((js.get("boxscore") or {}).get("players", []) or []),
+             "rosters": len(rosters), "starters": {k: len(v) for k, v in out.items()}}
+    return out, probe

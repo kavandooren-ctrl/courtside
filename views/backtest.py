@@ -39,6 +39,16 @@ if len(done):
              (f"{((done.P_MODEL > .5) == (done.HOME_WIN == 1)).mean():.0%}", "model picks winner", ui.HOME_C),
              (f"{((mk.MARKET_PROB > .5) == (mk.HOME_WIN == 1)).mean():.0%}" if len(mk) else "-", "bookmakers pick", ui.MARKET_C),
              (f"{llf(done.P_MODEL.clip(1e-4, 1 - 1e-4)):.3f}", "model log loss")])
+    lt = done.dropna(subset=["P_MODEL_LATE"]) if "P_MODEL_LATE" in done else done.iloc[:0]
+    if len(lt):
+        yl = lt.HOME_WIN.values
+        L = lambda p: float(-(yl * np.log(p) + (1 - yl) * np.log(1 - p)).mean())
+        cl = lambda p: p.clip(1e-4, 1 - 1e-4)
+        st.markdown("**Early (17:00 Brussels) vs late (~5 min before tip-off)**",
+                    help="Same games, predicted twice. Late uses the final injury report and, when ESPN has published it, the starting five. Lower log loss is better.")
+        ui.leds([(f"{L(cl(lt.P_MODEL)):.3f}", "model early", ui.HOME_C), (f"{L(cl(lt.P_MODEL_LATE)):.3f}", "model late", ui.HOME_C),
+                 (f"{L(cl(lt.MARKET_PROB.fillna(.5))):.3f}", "market early", ui.MARKET_C), (f"{L(cl(lt.MARKET_LATE.fillna(.5))):.3f}", "market late", ui.MARKET_C),
+                 (f"{lt.STARTERS.notna().mean():.0%}", "starting five found", None, "Share of games where ESPN had published the starters at snapshot time.")])
 else:
     st.caption("Starts filling from tonight's games.")
 
