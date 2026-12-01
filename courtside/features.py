@@ -253,7 +253,7 @@ def player_impact(pl: pd.DataFrame) -> pd.DataFrame:
     return p[["PLAYER_ID", "PLAYER_NAME", "DATE", "IMPACT"]]
 
 
-def add_availability(tl: pd.DataFrame, pg: pd.DataFrame | None, outs: dict | None = None):
+def add_availability(tl: pd.DataFrame, pg: pd.DataFrame | None, outs: dict | None = None, only_future=False):
     """Missing-minutes share and roster strength of available regulars.
 
     Regulars = players averaging >= 12 min in the team's previous 10 games (played >= 3 of them).
@@ -273,11 +273,15 @@ def add_availability(tl: pd.DataFrame, pg: pd.DataFrame | None, outs: dict | Non
     feats, detail = [], []
     for (team, season), sub in tl.sort_values("DATE").groupby(["TEAM", "SEASON"], sort=False):
         gids = list(sub["GAME_ID"]); fut = list(sub["FUTURE"]); dates = list(sub["DATE"])
+        if only_future and not any(fut):
+            continue
         m = pl[(pl.TEAM == team) & (pl.GAME_ID.isin(gids))].pivot_table(
             index="GAME_ID", columns="PLAYER_ID", values="MIN", aggfunc="sum").reindex(gids).fillna(0)
         names = pl[pl.TEAM == team].drop_duplicates("PLAYER_ID").set_index("PLAYER_ID")["PLAYER_NAME"]
         vals = m.values
         for k, gid in enumerate(gids):
+            if only_future and not fut[k]:
+                continue
             lo = max(0, k - 10)
             win = vals[lo:k]
             if k < 3 or win.shape[0] == 0:
@@ -373,7 +377,7 @@ def elo_state_before(tg, date) -> dict:
     return add_elo(tl).attrs.get("elo_state", {})
 
 
-def build_features(tg, pg, sz=None, future=None, outs=None, elo_init=None):
+def build_features(tg, pg, sz=None, future=None, outs=None, elo_init=None, only_future=False):
     tl = team_long(tg)
     tl = add_future(tl, future)
     tl = add_elo(tl, elo_init)
@@ -381,5 +385,5 @@ def build_features(tg, pg, sz=None, future=None, outs=None, elo_init=None):
     tl = add_standings(tl)
     tl = add_h2h(tl)
     tl = add_shots(tl, sz)
-    tl, detail = add_availability(tl, pg, outs)
+    tl, detail = add_availability(tl, pg, outs, only_future=only_future)
     return to_games(tl), detail, tl

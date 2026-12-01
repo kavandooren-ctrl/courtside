@@ -1,0 +1,41 @@
+{
+ "checkpoints": {
+  "Start of Q2": {
+   "games": 1233,
+   "lgb_logloss": 0.5458999011576341,
+   "logit_logloss": 0.5466583748868741,
+   "lgb_acc": 0.7023519870235199,
+   "leader_wins": 0.6528013582342954
+  },
+  "Halftime": {
+   "games": 1233,
+   "lgb_logloss": 0.46157821740568933,
+   "logit_logloss": 0.46620550215233003,
+   "lgb_acc": 0.772911597729116,
+   "leader_wins": 0.7422594142259414
+  },
+  "Start of Q4": {
+   "games": 1233,
+   "lgb_logloss": 0.3594467280901921,
+   "logit_logloss": 0.3673256232430629,
+   "lgb_acc": 0.8361719383617194,
+   "leader_wins": 0.8236272878535774
+  },
+  "5 min left": {
+   "games": 921,
+   "lgb_logloss": 0.2538291229741099,
+   "logit_logloss": 0.2546401671432969,
+   "lgb_acc": 0.8827361563517915,
+   "leader_wins": 0.8824833702882483
+  },
+  "1 min left": {
+   "games": 646,
+   "lgb_logloss": 0.12706951910427491,
+   "logit_logloss": 0.12981549265521702,
+   "lgb_acc": 0.9489164086687306,
+   "leader_wins": 0.9617834394904459
+  }
+ },
+ "n_states": 2894420,
+ "trees": 352
+}

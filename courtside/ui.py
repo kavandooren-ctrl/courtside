@@ -16,7 +16,6 @@ UNITS = {"D_ELO": "{:+.0f} Elo", "D_WINPCT": "{:+.0%}", "D_REST": "{:+.0f} days"
 
 
 def page_setup(title):
-    st.set_page_config(page_title=f"Courtside · {title}", page_icon="🏀", layout="wide")
     st.markdown("""<style>
       .block-container{padding-top:2rem;max-width:1200px}
       .cs-card{border:1px solid rgba(128,128,128,.25);border-radius:12px;padding:14px 16px;margin-bottom:12px}

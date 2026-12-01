@@ -95,6 +95,7 @@ def main():
     games, _, _ = F.build_features(tg, pg, sz)
     games = attach_market(games, odds)
     games = games[(games.FUTURE == 0) & games.HOME_WIN.notna() & (games.SEASON >= TRAIN[0])].copy()
+    games.to_parquet(os.path.join(ART, "all_games_features.parquet"))
     print(f"features built in {time.time() - t0:.0f}s: {len(games)} games, market matched "
           f"{games.MARKET_PROB.notna().mean():.1%}")
 
@@ -176,6 +177,7 @@ def main():
             "spread_fit": list(odds.attrs.get("spread_fit", [])), "home_rate": float(ytrva.mean()),
             "built": pd.Timestamp.utcnow().isoformat(), "n_train": int(len(trva))}
     json.dump(meta, open(os.path.join(ART, "meta.json"), "w"), indent=1, default=float)
+    json.dump(F.elo_state_before(tg, "2025-10-01"), open(os.path.join(ART, "elo_state_2025-10-01.json"), "w"))
     joblib.dump({"gbm": prod, "logit": prod_logit, "gbm_test": gbm, "logit_test": logit, "features": final_feats, "elo": elo}, os.path.join(ART, "models.joblib"))
     print(f"done in {time.time() - t0:.0f}s; lgb-market logloss diff {diff}")
 

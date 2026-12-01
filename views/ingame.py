@@ -1,0 +1,92 @@
+import json, os
+import joblib
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+import shap
+import streamlit as st
+from courtside import ui
+from courtside.ingame import LABELS
+from courtside.train import ART
+
+ui.page_setup("In-game")
+st.title("In-game win probability")
+st.caption("Replay any 2025-26 game. The probability updates after every play, starting from the pre-game model's estimate.")
+
+
+@st.cache_resource
+def ingame():
+    b = joblib.load(os.path.join(ART, "ingame_model.joblib"))
+    return b["model"], b["feats"], shap.TreeExplainer(b["model"])
+
+
+@st.cache_data
+def states():
+    return pd.read_parquet(os.path.join(ART, "ingame_test_states.parquet"))
+
+
+m, feats, expl = ingame()
+S = states(); g, _ = ui.test_games()
+g = g[g.GAME_ID.isin(set(S.GAME_ID))].sort_values("DATE")
+team = st.selectbox("Team", sorted(set(g.HOME_TEAM)), index=sorted(set(g.HOME_TEAM)).index("OKC") if "OKC" in set(g.HOME_TEAM) else 0)
+sub = g[(g.HOME_TEAM == team) | (g.AWAY_TEAM == team)]
+labels = {r.GAME_ID: f"{r.DATE:%d %b %Y} · {r.AWAY_TEAM} {r.AWAY_PTS:.0f} @ {r.HOME_TEAM} {r.HOME_PTS:.0f}" for _, r in sub.iterrows()}
+gid = st.selectbox("Game", list(labels), format_func=labels.get, index=len(labels) - 1)
+row = g.set_index("GAME_ID").loc[gid]; h, a = row.HOME_TEAM, row.AWAY_TEAM
+s = S[S.GAME_ID == gid].reset_index(drop=True)
+s["ELAPSED"] = np.where(s.PERIOD <= 4, 2880 - s.SECS_LEFT, 2880 + (s.PERIOD - 5) * 300 + (300 - s.SECS_LEFT)) / 60
+s["SWING"] = s.WP.diff().fillna(0)
+
+fig = go.Figure()
+fig.add_scatter(x=s.ELAPSED, y=s.WP * 100, mode="lines", line=dict(color=ui.HOME_C, width=2), fill="tozeroy",
+                fillcolor="rgba(37,125,224,0.12)", name=f"{h} win %",
+                customdata=np.stack([s.scoreAway, s.scoreHome, s.description.fillna("")], axis=1),
+                hovertemplate=f"%{{x:.1f}} min · {a} %{{customdata[0]}} - {h} %{{customdata[1]}}<br>{h} %{{y:.0f}}%<br>%{{customdata[2]}}<extra></extra>")
+fig.add_hline(y=50, line_dash="dot", line_color=ui.MARKET_C)
+top = s.reindex(s.SWING.abs().sort_values(ascending=False).index).head(4)
+for _, r in top.iterrows():
+    fig.add_annotation(x=r.ELAPSED, y=r.WP * 100, text=f"{r.SWING * 100:+.0f}", showarrow=True, arrowhead=0, ay=-25,
+                       font=dict(size=11))
+for q in (12, 24, 36):
+    fig.add_vline(x=q, line_color=ui.GRID_C)
+fig.update_layout(height=380, margin=dict(l=10, r=10, t=10, b=30), showlegend=False,
+                  xaxis=dict(title="Minutes played", gridcolor=ui.GRID_C), yaxis=dict(title=f"{h} win probability (%)", range=[0, 100], gridcolor=ui.GRID_C),
+                  paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+st.subheader(f"{ui.name(a)} @ {ui.name(h)}")
+c = st.columns(3)
+c[0].metric("Pre-game", f"{s.PRE_P.iloc[0]:.0%} {h}")
+c[1].metric("Final", f"{a} {row.AWAY_PTS:.0f} - {h} {row.HOME_PTS:.0f}")
+c[2].metric("Biggest single swing", f"{top.SWING.abs().max() * 100:.0f} pts")
+st.plotly_chart(fig, use_container_width=True)
+
+st.markdown("**Biggest swings**")
+for _, r in top.sort_values("ELAPSED").iterrows():
+    st.markdown(f"- Q{int(r.PERIOD)} {int(r.SECS_LEFT % 720 // 60) if r.PERIOD <= 4 else int(r.SECS_LEFT // 60)}:{int(r.SECS_LEFT % 60):02d} · "
+                f"{r.description}: **{r.SWING * 100:+.0f} pts** for {h} (score {a} {int(r.scoreAway)}-{int(r.scoreHome)} {h})")
+
+st.subheader("Why this probability at this moment?")
+k = st.slider("Moment in the game (minutes played)", 0.0, float(s.ELAPSED.max()), float(min(24.0, s.ELAPSED.max())), 0.5)
+i = int((s.ELAPSED - k).abs().idxmin()); st_row = s.iloc[i]
+X = pd.DataFrame([st_row]).reindex(columns=feats).astype(float)
+sv = expl.shap_values(X); sv = sv[1] if isinstance(sv, list) else sv
+base = float(np.atleast_1d(expl.expected_value)[-1])
+sv = pd.Series(sv[0], index=feats)
+# merge related terms into three readable drivers
+groups = {"Score margin": ["MARGIN", "MARGIN_PER_SQRT"], "Pre-game team strength": ["PRE_LOGIT", "PRE_X_TIME"],
+          "Time left": ["SECS_LEFT", "LOG_SECS", "PERIOD"], "Possession": ["HOME_POSS"]}
+gsv = pd.Series({k_: sv[v].sum() for k_, v in groups.items()})
+steps, s0, s1 = [], 1 / (1 + np.exp(-base)) * 100, None
+cur = base
+for k_, v in gsv.reindex(gsv.abs().sort_values(ascending=False).index).items():
+    p0, p1 = 1 / (1 + np.exp(-cur)), 1 / (1 + np.exp(-(cur + v))); steps.append((k_, (p1 - p0) * 100)); cur += v
+s1 = 1 / (1 + np.exp(-cur)) * 100
+c1, c2 = st.columns([3, 2])
+c1.plotly_chart(ui.waterfall_fig(steps, s0, s1, h, a, height=300), use_container_width=True)
+c2.markdown(f"**Q{int(st_row.PERIOD)}, {a} {int(st_row.scoreAway)} - {h} {int(st_row.scoreHome)}**")
+c2.markdown(f"Last play: {st_row.description}")
+for k_, v in steps:
+    c2.markdown(f"- {k_}: {v:+.1f} pts for {h}")
+im = json.load(open(os.path.join(ART, "ingame_metrics.json")))
+with st.expander("How accurate is the in-game model? (2025-26, never seen in training)"):
+    st.dataframe(pd.DataFrame(im["checkpoints"]).T.rename(columns={"games": "Games", "lgb_logloss": "Log loss", "lgb_acc": "Winner picked",
+                 "leader_wins": "Team leading wins", "logit_logloss": "Log loss (logistic)"}), use_container_width=True)

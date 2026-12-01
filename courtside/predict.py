@@ -30,7 +30,8 @@ class Predictor:
     # ------------------------------------------------------------ history + live top-up
     def history(self):
         odds, tg, pg, sz, src = load_sources()
-        self.elo_init = F.elo_state_before(tg, WINDOW_START)
+        cache = os.path.join(ART, f"elo_state_{WINDOW_START}.json")
+        self.elo_init = json.load(open(cache)) if os.path.exists(cache) else F.elo_state_before(tg, WINDOW_START)
         tg = tg[pd.to_datetime(tg.GAME_DATE) >= WINDOW_START].copy()
         if pg is not None:
             pg = pg[pd.to_datetime(pg.GAME_DATE) >= WINDOW_START].copy()
@@ -65,7 +66,7 @@ class Predictor:
         fut = sched.assign(GAME_ID=lambda d: "F" + d.ESPN_ID.astype(str), SEASON=LIVE_SEASON)
         inj = inj if inj is not None else {}
         outs = outs_override if outs_override is not None else live.outs_from_injuries(inj)
-        games, detail, _ = F.build_features(tg, pg, sz, future=fut, outs=outs, elo_init=self.elo_init)
+        games, detail, _ = F.build_features(tg, pg, sz, future=fut, outs=outs, elo_init=self.elo_init, only_future=True)
         g = games[games.FUTURE == 1].merge(fut[["GAME_ID", "ESPN_ID", "TIP", "STATE", "DETAIL", "LINE_TEXT", "HOME_LINE",
                                                  "MARKET_PROB"]].drop_duplicates("GAME_ID"), on="GAME_ID", how="left") \
             if "LINE_TEXT" in fut else games[games.FUTURE == 1].merge(fut[["GAME_ID", "ESPN_ID", "TIP", "STATE", "DETAIL"]], on="GAME_ID")
