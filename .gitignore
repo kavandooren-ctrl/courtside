@@ -1,0 +1,7 @@
+*.zip
+courtside_data/
+*_parts/
+TeamStatistics.csv
+PlayerStatistics.csv
+PlayByPlay.parquet
+*Extended.csv
