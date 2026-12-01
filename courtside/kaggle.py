@@ -4,6 +4,8 @@ import pandas as pd
 TEAM_IDS = dict(zip(range(1610612737, 1610612767), [
     "ATL", "BOS", "CLE", "NOP", "CHI", "DAL", "DEN", "GSW", "HOU", "LAC", "LAL", "MIA", "MIL", "MIN", "BKN",
     "NYK", "ORL", "IND", "PHI", "PHX", "POR", "SAC", "SAS", "OKC", "TOR", "UTA", "MEM", "WAS", "DET", "CHA"]))
+BOX = ["assists", "blocks", "steals", "fieldGoalsAttempted", "fieldGoalsMade", "threePointersMade",
+       "freeThrowsAttempted", "freeThrowsMade", "reboundsDefensive", "reboundsOffensive", "turnovers", "foulsPersonal"]
 TYPES = {"Regular Season": "Regular Season", "Emirates NBA Cup": "Regular Season", "Playoffs": "Playoffs",
          "Play-in Tournament": "PlayIn"}
 
@@ -34,14 +36,14 @@ def team_log(path) -> pd.DataFrame:
 
 def player_log(path) -> pd.DataFrame:
     p = pd.read_csv(path, usecols=["firstName", "lastName", "personId", "gameId", "gameDateTimeEst", "gameType",
-                                   "numMinutes", "plusMinusPoints", "points", "playerteamId"])
+                                   "numMinutes", "plusMinusPoints", "points", "playerteamId"] + BOX)
     p = p[p.gameType.isin(TYPES) & p.playerteamId.isin(TEAM_IDS) & (p.numMinutes.fillna(0) > 0)].copy()
     dt = pd.to_datetime(p.gameDateTimeEst)
     return pd.DataFrame({
         "PLAYER_ID": p.personId.astype(int), "PLAYER_NAME": p.firstName.fillna("") + " " + p.lastName.fillna(""),
         "TEAM_ABBREVIATION": p.playerteamId.map(TEAM_IDS), "GAME_ID": p.gameId.astype(int).astype(str).str.zfill(10),
         "GAME_DATE": dt.dt.strftime("%Y-%m-%d"), "MIN": p.numMinutes, "PLUS_MINUS": p.plusMinusPoints.fillna(0),
-        "PTS": p.points, "SEASON": season_of(p.gameId), "SEASON_TYPE": p.gameType.map(TYPES)})
+        "PTS": p.points, **{c: p[c].fillna(0) for c in BOX}, "SEASON": season_of(p.gameId), "SEASON_TYPE": p.gameType.map(TYPES)})
 
 
 def fill_missing_games(tg: pd.DataFrame, odds_tl: pd.DataFrame) -> pd.DataFrame:

@@ -24,10 +24,11 @@ def load_odds(path: str) -> pd.DataFrame:
     d["HOME_LINE"] = np.where(d["whos_favored"] == "home", -d["spread"], d["spread"])
     ph, pa = american_to_prob(d["moneyline_home"]), american_to_prob(d["moneyline_away"])
     d["ML_PROB"] = ph / (ph + pa)                        # remove the bookmaker margin (vig)
-    has = d["ML_PROB"].notna() & d["HOME_LINE"].notna()
-    # cleaner: fit slope by least squares on the logit of the ML prob
-    x = d.loc[has, "HOME_LINE"].values; y = np.log(d.loc[has, "ML_PROB"] / (1 - d.loc[has, "ML_PROB"])).values
-    b = np.polyfit(x, y, 1)
+    # spread -> win probability: logistic curve fitted on ACTUAL results of the training seasons (2008-2024),
+    # so the converted market probability is calibrated and the 2025-26 test season is untouched
+    fit = d[d["HOME_LINE"].notna() & (d["season"] <= 2024)]
+    lr = LogisticRegression(C=1e6).fit(fit[["HOME_LINE"]], (fit["score_home"] > fit["score_away"]).astype(int))
+    b = (float(lr.coef_[0][0]), float(lr.intercept_[0]))
     d["SPREAD_PROB"] = 1 / (1 + np.exp(-(b[0] * d["HOME_LINE"] + b[1])))
     d["MARKET_PROB"] = d["ML_PROB"].fillna(d["SPREAD_PROB"])
     d["MARKET_SRC"] = np.where(d["ML_PROB"].notna(), "moneyline", "spread")

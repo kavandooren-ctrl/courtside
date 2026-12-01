@@ -268,7 +268,17 @@ def add_availability(tl: pd.DataFrame, pg: pd.DataFrame | None, outs: dict | Non
     pl["TEAM"] = pl["TEAM_ABBREVIATION"].map(T.norm)
     pl["DATE"] = pd.to_datetime(pl["GAME_DATE"])
     pl["MIN"] = pd.to_numeric(pl["MIN"], errors="coerce").fillna(0)
-    imp = player_impact(pl).sort_values("DATE")
+    if "assists" in pl:
+        from .ratings import learn_weights, player_ratings
+        import json, os
+        wpath = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "artifacts", "rating_weights.json")
+        if os.path.exists(wpath):
+            w = json.load(open(wpath))
+        else:
+            w = learn_weights(pl); os.makedirs(os.path.dirname(wpath), exist_ok=True); json.dump(w, open(wpath, "w"), indent=1)
+        imp = player_ratings(pl, w).sort_values("DATE")
+    else:
+        imp = player_impact(pl).sort_values("DATE")
     outs = {k: {n.lower() for n in v} for k, v in (outs or {}).items()}
     feats, detail = [], []
     for (team, season), sub in tl.sort_values("DATE").groupby(["TEAM", "SEASON"], sort=False):
