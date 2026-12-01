@@ -70,6 +70,60 @@ def csv(name):
     return pd.read_csv(os.path.join(ART, name))
 
 
+GROUPS = {  # fixed order, so games are easy to compare
+    "Team strength": ["D_ELO", "D_WINPCT", "D_NETSEASON", "D_CONFRANK", "D_GB10", "D_TANK", "D_SOS10"],
+    "Recent form": ["D_NET10", "D_MARGIN10", "D_ORTG10", "D_DRTG10", "D_EFG10", "D_TOVP10", "D_ORBP10", "D_FTR10", "D_PACE10"],
+    "Players available": ["D_ROSTER", "D_MISSMIN", "D_MISSIMPACT"],
+    "Rest & travel": ["D_REST", "D_B2B", "D_G7", "D_KM10D", "D_KM_LAST", "D_TZ_SHIFT", "D_ROADTRIP"],
+    "Shooting luck": ["D_OPP3LUCK", "D_OWN3LUCK"],
+    "Playing style": ["D_THREERATE10", "D_PAINTSHARE10", "D_FASTBREAK10", "D_BENCHSHARE10", "D_ASTRATE10", "D_SECONDCH10",
+                      "D_RIMSHARE", "D_MIDSHARE", "D_THREESHARE", "D_RIMFG"],
+    "Venue & matchup": ["H_HOMEWINPCT", "A_ROADWINPCT", "ALTITUDE", "H2H", "LASTMEET", "GAMENUM", "PLAYOFF"],
+}
+GROUP_TIPS = {
+    "Team strength": "How good both teams are over the season: Elo, record, net rating, standings.",
+    "Recent form": "How both teams played in their last 10 games: net rating, margins, the four factors.",
+    "Players available": "Quality of the players who will play, and who is missing (learned player ratings).",
+    "Rest & travel": "Days off, back-to-backs, games in the last week, kilometres flown.",
+    "Shooting luck": "Unusually hot or cold 3-point shooting so far, which tends to even out.",
+    "Playing style": "How teams score: 3-point volume, paint, fast breaks, bench, ball movement.",
+    "Venue & matchup": "Home and road records, altitude, season series, point in the season.",
+}
+UNITS.update({"D_ORTG10": "{:+.1f} pts/100", "D_DRTG10": "{:+.1f} pts/100", "D_PACE10": "{:+.1f} poss", "D_EFG10": "{:+.1%}",
+              "D_TOVP10": "{:+.1%}", "D_ORBP10": "{:+.1%}", "D_FTR10": "{:+.2f}", "D_OPP3LUCK": "{:+.1%}", "D_OWN3LUCK": "{:+.1%}",
+              "D_ROSTER": "{:+.1f} pts/48", "D_MISSIMPACT": "{:+.1f} pts/48", "D_B2B": "{:+.0f}", "D_G7": "{:+.0f} games",
+              "D_THREERATE10": "{:+.1%}", "D_PAINTSHARE10": "{:+.1%}", "D_FASTBREAK10": "{:+.1f} pts", "D_BENCHSHARE10": "{:+.1%}",
+              "D_ASTRATE10": "{:+.1%}", "D_SECONDCH10": "{:+.1f} pts", "D_TANK": "{:+.0f}", "H_HOMEWINPCT": "{:.0%}",
+              "A_ROADWINPCT": "{:.0%}", "GAMENUM": "game {:.0f}", "H2H": "{:+.0f}", "ALTITUDE": "{:.0f}"})
+
+
+def group_of(f):
+    return next((g for g, fs in GROUPS.items() if f in fs), "Venue & matchup")
+
+
+def grouped_steps(sv, base, row, group=None):
+    """Percentage-point steps in a fixed order: per group, or per feature inside one group."""
+    from .predict import sigmoid
+    if group is None:
+        keys = [(g, [f for f in sv.index if group_of(f) == g]) for g in GROUPS]
+        keys = [(g, fs) for g, fs in keys if fs]
+    else:
+        keys = [(f, [f]) for f in GROUPS[group] if f in sv.index]
+        others = [f for f in sv.index if group_of(f) != group]
+    cur = base + (sv[others].sum() if group else 0)
+    start = sigmoid(cur) * 100
+    out = []
+    for k, fs in keys:
+        v = sv[fs].sum(); out.append((k, (sigmoid(cur + v) - sigmoid(cur)) * 100, sorted(fs, key=lambda f: -abs(sv[f])))); cur += v
+    return out, start, sigmoid(cur) * 100
+
+
+def step_value(fs, row):
+    """The number behind a bar: the biggest-effect feature's raw value with its unit."""
+    f = fs[0]
+    return f"{label(f) if len(fs) > 1 else ''} {fmt_val(f, row.get(f, np.nan))}".strip()
+
+
 def label(f):
     return F.LABELS.get(f, f)
 
@@ -96,8 +150,11 @@ def reason(f, pts, row, home, away):
     return f"{label(f)}{detail}: {abs(pts):.1f} pts toward {who}"
 
 
-def waterfall_fig(steps, start, end, home, away, height=420):
-    names = ["Average game"] + [label(s[0]) for s in steps] + [f"{home} win chance"]
+def waterfall_fig(steps, start, end, home, away, height=420, values=None, start_label="Average game"):
+    lab = [label(s[0]) for s in steps]
+    if values:
+        lab = [f"{n}  <span style='color:#ffb000'>{v}</span>" if v else n for n, v in zip(lab, values)]
+    names = [start_label] + lab + [f"<b>{home} win chance</b>"]
     vals = [start] + [s[1] for s in steps] + [end]
     measure = ["absolute"] + ["relative"] * len(steps) + ["total"]
     fig = go.Figure(go.Waterfall(
@@ -106,7 +163,8 @@ def waterfall_fig(steps, start, end, home, away, height=420):
         increasing=dict(marker=dict(color=HOME_C)), decreasing=dict(marker=dict(color=AWAY_C)),
         totals=dict(marker=dict(color="#ffb000")), connector=dict(line=dict(color=GRID_C, width=1)),
         hovertemplate="%{y}: %{x:.1f}<extra></extra>"))
-    fig.update_layout(height=height, margin=dict(l=10, r=40, t=10, b=30), yaxis=dict(autorange="reversed"),
+    fig.update_layout(height=height, margin=dict(l=10, r=50, t=10, b=30), yaxis=dict(autorange="reversed", tickfont=dict(size=14)),
+                      font=dict(size=14), bargap=0.35,
                       xaxis=dict(title=f"Win probability for {home} (%)  ·  blue pushes toward {home}, orange toward {away}",
                                  range=[0, 100], gridcolor=GRID_C), showlegend=False,
                       paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")

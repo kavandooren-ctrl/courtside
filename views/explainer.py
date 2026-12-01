@@ -8,7 +8,6 @@ ui.page_setup("Game explainer")
 P = ui.predictor()
 tg, tsv = ui.test_games()
 st.title("Game explainer")
-st.caption("Each bar is one reason, in percentage points (SHAP).")
 
 sources = ["2025-26 season (backtest)"]
 slate = st.session_state.get("slate")
@@ -34,21 +33,17 @@ else:
 
 h, a = row.HOME_TEAM, row.AWAY_TEAM
 
-# ---------------- What-if controls
-with st.expander("🔧 What if...? Change the situation and watch the probability move", expanded=False):
-    c1, c2 = st.columns(2)
-    rest_h = c1.slider(f"{h} rest days", 0, 4, int(min(4, row.get("H_REST", 1) if pd.notna(row.get("H_REST", np.nan)) else 1)))
-    rest_a = c2.slider(f"{a} rest days", 0, 4, int(min(4, row.get("A_REST", 1) if pd.notna(row.get("A_REST", np.nan)) else 1)))
-    outs = {}
-    if live_mode and len(detail):
-        for c, t in ((c1, h), (c2, a)):
-            d = detail[(detail.GAME_ID == gid) & (detail.TEAM == t)]
-            if len(d):
-                default = d.loc[~d.AVAIL, "PLAYER_NAME"].tolist()
-                outs[t] = c.multiselect(f"{t} players out", d.PLAYER_NAME.tolist(), default=default)
-    elif not live_mode:
-        st.caption("Player toggles are available for live games; for past games you can change rest days.")
-
+# What-if values live in session state so the section can sit below the chart
+wk = f"wi_{gid}"
+rest_h0 = int(min(4, row.get("H_REST", 1) if pd.notna(row.get("H_REST", np.nan)) else 1))
+rest_a0 = int(min(4, row.get("A_REST", 1) if pd.notna(row.get("A_REST", np.nan)) else 1))
+rest_h = st.session_state.get(wk + "rh", rest_h0); rest_a = st.session_state.get(wk + "ra", rest_a0)
+outs = {}
+if live_mode and len(detail):
+    for t_ in (h, a):
+        d = detail[(detail.GAME_ID == gid) & (detail.TEAM == t_)]
+        if len(d):
+            outs[t_] = st.session_state.get(wk + "o" + t_, d.loc[~d.AVAIL, "PLAYER_NAME"].tolist())
 wi = row.copy()
 if "H_REST" in row:
     wi["H_REST"], wi["A_REST"] = rest_h, rest_a
@@ -76,26 +71,53 @@ if not live_mode and not changed and gid in tsv.index:
     base = ui.meta()["shap_base_logodds"]
 else:
     sv = P.shap_row(wi, test=not live_mode); base = P.base_test if not live_mode else P.base
-steps, s0, s1 = waterfall(sv, base, top=8)
+GR = list(ui.GROUPS)
+
 
 st.subheader(f"{ui.name(a)} @ {ui.name(h)}")
 m1, m2, m3, m4 = st.columns(4)
-m1.metric(f"Model: {h} wins", f"{p_model:.0%}", None if not changed else f"{(p_model - float(row.get('P_MODEL', p_model))) * 100:+.1f} pts vs actual situation")
-m2.metric("Logistic regression", f"{p_logit:.0%}")
+m1.metric(f"Model: {h} wins", f"{p_model:.0%}", None if not changed else f"{(p_model - float(row.get('P_MODEL', p_model))) * 100:+.1f} pts vs actual situation",
+          help="Pre-game chance the home team wins, from our main model (LightGBM, a set of decision trees).")
+m2.metric("Logistic regression", f"{p_logit:.0%}", help="Second, simpler model: a weighted sum of the same factors. A cross-check.")
 mk = row.get("MARKET_PROB", np.nan)
-m3.metric("Bookmakers", "n/a" if pd.isna(mk) else f"{mk:.0%}", None if pd.isna(mk) else f"model {(p_model - mk) * 100:+.0f} pts")
+m3.metric("Bookmakers", "n/a" if pd.isna(mk) else f"{mk:.0%}", None if pd.isna(mk) else f"model {(p_model - mk) * 100:+.0f} pts",
+          help="Bookmakers' chance for the home team, from the betting odds with their margin removed. The delta is our edge.")
 if not live_mode:
     won = h if row.HOME_WIN == 1 else a
-    m4.metric("Result", f"{won} won", f"{row.AWAY_PTS:.0f}-{row.HOME_PTS:.0f}", delta_color="off")
+    m4.metric("Result", f"{won} won", f"{row.AWAY_PTS:.0f}-{row.HOME_PTS:.0f}", delta_color="off", help="What actually happened.")
 
+st.markdown("#### Why this probability?", help="Each bar is how much one group of factors moves the win chance, in percentage points "
+            "(SHAP values). Groups always appear in the same order so you can compare games. The orange number is the main stat behind the bar "
+            "(home minus away). 'Average game' is the model's average prediction over all training games: about 58%, because home teams win more often.")
 left, right = st.columns([3, 2])
-left.plotly_chart(ui.waterfall_fig(steps, s0, s1, h, a), width="stretch")
 with right:
-    st.markdown("**In plain English**")
-    for f, v in steps:
-        st.markdown(f"- {ui.reason(f, v, wi, h, a)}")
     st.plotly_chart(ui.prob_bar(p_model, p_logit, mk, h, a), width="stretch")
+    grp = st.pills("Look inside a group", ["All groups"] + GR, default="All groups", key="grp")
+steps, s0, s1 = ui.grouped_steps(sv, base, wi, None if grp in (None, "All groups") else grp)
+vals = [ui.step_value(fs, wi) for _, _, fs in steps]
+fig = ui.waterfall_fig([(k, v) for k, v, _ in steps], s0, s1, h, a, height=110 + 46 * len(steps), values=vals,
+                       start_label="Average game" if grp in (None, "All groups") else "All other groups")
+with left:
+    st.plotly_chart(fig, width="stretch")
+with right:
+    if grp not in (None, "All groups"):
+        st.caption(ui.GROUP_TIPS[grp])
 
+st.markdown("#### What if...?", help="Change rest days or who plays and see how the model's probability moves. Reset returns to the real situation.")
+c1, c2, c3 = st.columns([2, 2, 1])
+c1.slider(f"{h} rest days", 0, 4, rest_h0, key=wk + "rh")
+c2.slider(f"{a} rest days", 0, 4, rest_a0, key=wk + "ra")
+if live_mode and len(detail):
+    for c, t_ in ((c1, h), (c2, a)):
+        d = detail[(detail.GAME_ID == gid) & (detail.TEAM == t_)]
+        if len(d):
+            c.multiselect(f"{t_} players out", d.PLAYER_NAME.tolist(), default=d.loc[~d.AVAIL, "PLAYER_NAME"].tolist(), key=wk + "o" + t_)
+else:
+    c1.caption("Player toggles work for upcoming games.")
+if c3.button("↺ Reset", width="stretch"):
+    for k_ in [k_ for k_ in st.session_state if str(k_).startswith(wk)]:
+        del st.session_state[k_]
+    st.rerun()
 with st.expander("All features for this game (home minus away)"):
     t = pd.DataFrame({"Feature": [ui.label(f) for f in P.feats], "Value": [wi.get(f) for f in P.feats],
                       "SHAP (log-odds)": [sv.get(f) for f in P.feats]}).sort_values("SHAP (log-odds)", key=abs, ascending=False)
