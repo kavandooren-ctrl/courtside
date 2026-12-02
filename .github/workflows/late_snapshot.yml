@@ -1,8 +1,8 @@
 name: Late snapshot before tip-off
 on:
   schedule:
-    - cron: "20 16 * * *"   # covers afternoon/evening tip-offs (US weekend matinees)
-    - cron: "20 22 * * *"   # covers the usual 00:00-04:30 Brussels tip-offs
+    - cron: "10 */2 * * *"  # every 2 h: GitHub can delay schedules by hours; a run exits at once
+                            # when no tip-off falls inside its ~6 h window
   workflow_dispatch:
     inputs:
       probe:

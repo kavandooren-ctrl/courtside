@@ -53,6 +53,8 @@ def late(window_min=350, lead_min=5, poll_s=90):
         todo = sched[(sched.STATE == "pre") & ~sched.ESPN_ID.isin(done)]
         if not len(todo):
             break                                            # every remaining game has tipped or is logged
+        if todo.TIP_TS.min() - pd.Timedelta(minutes=lead_min) > now + pd.Timedelta(seconds=t_end - time.time()):
+            print("next tip-off is beyond this run's window: a later run will take it"); break
         due = todo[todo.TIP_TS - now <= pd.Timedelta(minutes=lead_min)]
         if not len(due):
             nxt = (todo.TIP_TS.min() - now - pd.Timedelta(minutes=lead_min)).total_seconds()
