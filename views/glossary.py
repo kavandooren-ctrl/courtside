@@ -19,7 +19,7 @@ G = {
          "favourite win? That curve is honest by construction, so the comparison with our model is fair."),
         ("Edge", "Where we disagree with the bookmakers.",
          "Model probability minus market probability, in percentage points. +6 means we rate the team 6 points higher than the market."),
-        ("Live win probability", "The chance to win during a game, updated every 30 seconds.",
+        ("Live win probability", "The chance to win during a game, updated every 15 seconds.",
          "A second model that uses the current score margin, time left, possession and the pre-game estimate."),
         ("Brussels / local time", "Tip-off in Belgium and in the home arena's own time zone.", "From ESPN's UTC start time."),
     ],

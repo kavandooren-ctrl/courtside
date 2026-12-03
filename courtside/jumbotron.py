@@ -39,7 +39,7 @@ def short(f):
 
 
 TIPS = {
-    "wp": "Model's pre-game chance that each team wins (live games: updated from the score and clock every 30 s).",
+    "wp": "Model's pre-game chance that each team wins (live games: updated from the score and clock every 15 s).",
     "market": "Bookmakers' chance (DraftKings odds, their margin removed). White tick on the bar.",
     "edge": "Model minus bookmakers, in percentage points, for the home team.",
     "series": "Head-to-head wins this season between these two teams.",
@@ -79,7 +79,7 @@ def render(games: list, height=660) -> str:
 .pct{{font-size:62px;line-height:1;color:var(--amber);text-shadow:0 0 12px rgba(255,176,0,.7)}}
 .sm{{font-size:13px;color:#bba;letter-spacing:1px}}
 .mid{{text-align:center;padding-top:30px;color:#888}} .mid .at{{font-size:20px}}
-.outs{{margin-top:6px;font-size:12px;color:#ff8a80;line-height:1.35;min-height:16px}}
+.outs{{margin-top:6px;font-size:14px;color:#ff8a80;line-height:1.3;min-height:16px}} .outs div{{white-space:nowrap}}
 .bar{{display:flex;align-items:center;gap:8px;margin:12px 0 4px}} .bar b{{font-size:14px;font-weight:700}}
 .tug{{flex:1;height:12px;border-radius:6px;overflow:hidden;display:flex;position:relative}}
 .tick{{position:absolute;top:-4px;width:3px;height:20px;background:#fff;box-shadow:0 0 6px #fff}}
@@ -87,8 +87,8 @@ def render(games: list, height=660) -> str:
 .lbl{{color:var(--amber);font-size:12px;letter-spacing:2px;margin-bottom:2px}}
 .times{{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px;color:#bba}} .times b{{color:var(--amber);font-weight:400}}
 .q{{display:inline-block;width:14px;height:14px;line-height:13px;border:1px solid currentColor;border-radius:50%;font:10px Oswald,sans-serif;
-  text-align:center;opacity:.65;cursor:help;position:relative;margin-left:4px;vertical-align:middle;color:#ccc}}
-.q:hover::after{{content:attr(data-t);position:absolute;z-index:9;left:50%;top:18px;transform:translateX(-50%);width:210px;padding:7px 9px;
+  text-align:center;cursor:help;position:relative;margin-left:4px;vertical-align:middle;color:#8f8f8f}}
+.q:hover::after{{content:attr(data-t);position:absolute;z-index:99;opacity:1;left:50%;top:18px;transform:translateX(-50%);width:210px;padding:7px 9px;
   background:#fff;border:0;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.6);font:13px/1.4 system-ui,sans-serif;color:#111;text-align:left;letter-spacing:0;text-transform:none}}
 .side{{position:absolute;top:104px;width:200px;padding:12px 14px;display:none;z-index:2}}
 .side h4{{margin:0 0 8px;font-size:26px;letter-spacing:2px;text-align:center}}
@@ -97,8 +97,8 @@ def render(games: list, height=660) -> str:
 #sl{{left:calc(50% - 280px - 225px)}} #sr{{left:calc(50% + 280px + 25px)}}
 .nav{{position:absolute;top:484px;left:50%;width:min(560px,100vw);transform:translateX(-50%);display:flex;justify-content:space-between;pointer-events:none}}
 .nav button{{pointer-events:auto;background:rgba(255,176,0,.12);border:1px solid var(--amber);color:var(--amber);width:42px;height:42px;border-radius:50%;font-size:20px;cursor:pointer}}
-.dots{{position:absolute;top:536px;width:100%;text-align:center;color:var(--amber);font-size:14px}}
-.dots span{{cursor:pointer;padding:0 5px;opacity:.4}} .dots span.on{{opacity:1}}
+.dots{{position:absolute;top:540px;left:50%;transform:translateX(-50%);width:min(1100px,96%);display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;color:var(--amber);font-size:21px;line-height:1.3}}
+.dots span{{cursor:pointer;opacity:.4;white-space:nowrap}} .dots span.on{{opacity:1}}
 </style></head><body><div class="arena"><div class="crowd"></div>
 <div class="cable" style="left:calc(50% - 200px)"></div><div class="cable" style="left:calc(50% + 200px)"></div>
 <div class="side dot" id="sl"></div><div class="side dot" id="sr"></div>
@@ -110,7 +110,7 @@ const G={data}, TIP={tips}; const p=document.getElementById('p'); const n=Math.m
 const HW=Math.min(560,window.innerWidth*.92)/2;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}}[c]));
 const q=k=>`<span class="q" data-t="${{esc(TIP[k]||k)}}">?</span>`;
-const outs=(l,m)=>l.length?`OUT${{q('out')}} `+l.map(esc).join(' · ')+(m>0?` · +${{m}} more`:''):'';
+const outs=(l,m)=>l.length?`<div>OUT${{q('out')}}</div>`+l.map(x=>`<div>${{esc(x)}}</div>`).join('')+(m>0?`<div style="opacity:.7">+${{m}} more</div>`:''):'';
 G.forEach((g,i)=>{{
   const f=document.createElement('div'); f.className='face dot';
   f.onclick=()=>{{if(i!==k)go(i)}};

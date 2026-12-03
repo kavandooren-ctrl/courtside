@@ -62,7 +62,7 @@ def team_boards(tl, g):
     return out
 
 
-@st.cache_data(ttl=25, show_spinner=False)
+@st.cache_data(ttl=12, show_spinner=False)
 def scores(date):
     return live.scoreboard(date)
 
@@ -149,7 +149,7 @@ if not len(g):
 st.session_state["slate"] = (str(date), g, detail, inj)
 
 
-@st.fragment(run_every=30)
+@st.fragment(run_every=15)
 def board():
     try:
         sb = scores(pd.Timestamp(date))
