@@ -114,8 +114,8 @@ if live_mode and len(detail):
             c.multiselect(f"{t_} players out", d.PLAYER_NAME.tolist(), default=d.loc[~d.AVAIL, "PLAYER_NAME"].tolist(), key=wk + "o" + t_)
 else:
     c1.caption("Player toggles work for upcoming games.")
-if c3.button("↺ Reset", width="stretch"):
-    for k_ in [k_ for k_ in st.session_state if str(k_).startswith(wk)]:
+if c3.button("↺ Reset", width="stretch", help="Back to the real situation: actual rest days, actual players out, all groups."):
+    for k_ in [k_ for k_ in st.session_state if str(k_).startswith(wk) or k_ == "grp"]:
         del st.session_state[k_]
     st.rerun()
 with st.expander("All features for this game (home minus away)"):
