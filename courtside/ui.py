@@ -1,5 +1,5 @@
 """Shared Streamlit helpers: caching, colors, waterfall chart, plain-English reasons."""
-import json, os
+import html, json, os
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -29,7 +29,11 @@ def page_setup(title, wide=False):
       .cs-card{border:1px solid rgba(128,128,128,.25);border-radius:12px;padding:14px 16px;margin-bottom:12px}
       .cs-muted{color:rgba(128,128,128,1);font-size:.85rem}
       .cs-big{font-size:1.6rem;font-weight:700}
-      .cs-q{display:inline-block;width:15px;height:15px;line-height:14px;border:1px solid #888;border-radius:50%;font-size:10px;text-align:center;color:#aaa;cursor:help;margin-left:4px}
+      .cs-q{display:inline-block;width:15px;height:15px;line-height:14px;border:1px solid #888;border-radius:50%;font-size:10px;text-align:center;color:#aaa;cursor:help;margin-left:4px;position:relative;font-family:sans-serif;letter-spacing:0;text-transform:none;font-weight:400}
+      .cs-q:hover::after{content:attr(data-t);position:absolute;z-index:9999;top:20px;left:50%;transform:translateX(-50%);width:240px;padding:9px 11px;
+        background:#fff;color:#111;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.55);font:13px/1.4 system-ui,sans-serif;text-align:left;white-space:normal}
+      .cs-q.r:hover::after{left:auto;right:0;transform:none}
+      div[data-baseweb="tooltip"] div, [data-testid="stTooltipContent"]{background:#fff!important;color:#111!important}
       .cs-home{color:#257de0}.cs-away{color:#f47230}
       .cs-led{background:#0b0d12;border:2px solid #1d2230;border-radius:10px;padding:14px 18px;text-align:center;
         box-shadow:0 0 24px rgba(255,176,0,.08) inset;margin-bottom:12px}
@@ -41,7 +45,7 @@ def page_setup(title, wide=False):
 
 def led(value, label, color=None, tip=None):
     s = f" style='color:{color}'" if color else ""
-    q = f" <span class='cs-q' title='{tip}'>?</span>" if tip else ""
+    q = f" <span class='cs-q' data-t='{html.escape(tip, quote=True)}'>?</span>" if tip else ""
     return f"<div class='cs-led'><b{s}>{value}</b><span>{label}</span>{q}</div>"
 
 

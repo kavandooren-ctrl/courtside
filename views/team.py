@@ -55,13 +55,14 @@ for _, r in s.iterrows():
     pk = "" if pd.isna(r.PK) else f"{r.PK:.0%}"
     rows.append(f"<tr style='background:{bg}'><td>{r.DATE:%d %b %Y}</td><td>{r.Opp}</td><td>{'W' if r.WIN else 'L'} {r.TP}-{r.OP}</td>"
                 f"<td><div class='pb'><span style='width:{r.PM * 100:.0f}%'></span></div>{r.PM:.0%}</td><td>{pk}</td><td>{rp}</td></tr>")
-head = "".join(f"<th>{k}{' <span class=q title=\"' + v + '\">?</span>' if v else ''}</th>" for k, v in TH.items())
+import html as _h
+head = "".join(f"<th>{k}" + (f" <span class='cs-q{' r' if i >= len(TH) - 2 else ''}' data-t='{_h.escape(v, quote=True)}'>?</span>" if v else "") + "</th>"
+               for i, (k, v) in enumerate(TH.items()))
 st.markdown(f"""<style>.tt{{width:100%;border-collapse:collapse;font-size:.95rem}} .tt th{{color:#ffcc33;text-align:left;padding:8px;
- font-family:Oswald;text-transform:uppercase;letter-spacing:1px;border-bottom:2px solid #ffb000;position:sticky;top:0;background:#0b0d14}}
+ font-family:Oswald;text-transform:uppercase;letter-spacing:1px;border-bottom:2px solid #ffb000;position:sticky;top:0;background:#0b0d14;z-index:2}}
  .tt td{{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.06)}} .tt a{{color:#ffb000;text-decoration:none}}
  .pb{{display:inline-block;width:80px;height:8px;background:#222;border-radius:4px;margin-right:8px;vertical-align:middle}}
  .pb span{{display:block;height:8px;background:{ui.HOME_C};border-radius:4px}}
- .q{{display:inline-block;width:15px;height:15px;line-height:14px;border:1px solid #888;border-radius:50%;font-size:10px;text-align:center;color:#aaa;cursor:help}}
- .wrap{{max-height:560px;overflow:auto}}</style>
+ .wrap{{max-height:560px;overflow:auto;padding-bottom:4px}}</style>
 <div class='wrap'><table class='tt'><thead><tr>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>""", unsafe_allow_html=True)
 st.caption("Green row: the model's pre-game favourite won. Red: it lost.")

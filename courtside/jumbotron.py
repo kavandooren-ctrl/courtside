@@ -89,7 +89,7 @@ def render(games: list, height=660) -> str:
 .q{{display:inline-block;width:14px;height:14px;line-height:13px;border:1px solid currentColor;border-radius:50%;font:10px Oswald,sans-serif;
   text-align:center;opacity:.65;cursor:help;position:relative;margin-left:4px;vertical-align:middle;color:#ccc}}
 .q:hover::after{{content:attr(data-t);position:absolute;z-index:9;left:50%;top:18px;transform:translateX(-50%);width:210px;padding:7px 9px;
-  background:#1b1f2b;border:1px solid #555;border-radius:6px;font:12px/1.35 system-ui,sans-serif;color:#eee;text-align:left;letter-spacing:0;text-transform:none}}
+  background:#fff;border:0;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.6);font:13px/1.4 system-ui,sans-serif;color:#111;text-align:left;letter-spacing:0;text-transform:none}}
 .side{{position:absolute;top:104px;width:200px;padding:12px 14px;display:none;z-index:2}}
 .side h4{{margin:0 0 8px;font-size:26px;letter-spacing:2px;text-align:center}}
 .side table{{width:100%;border-collapse:collapse;font-size:13px}} .side td{{padding:3px 0;color:#bba}} .side td+td{{text-align:right;color:var(--amber)}}
