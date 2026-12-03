@@ -96,14 +96,3 @@ with st.expander("Biggest disagreements"):
                            "Model (home)": show.P_MODEL, "Market (home)": show.MARKET_PROB, "Home won": show.HOME_WIN.astype(bool)})
              .style.format({"Model (home)": "{:.0%}", "Market (home)": "{:.0%}"}), hide_index=True, width="stretch")
 
-st.subheader("Accuracy by month")
-g["MONTH"] = g.DATE.dt.to_period("M").dt.to_timestamp()
-mm = g.groupby("MONTH").apply(lambda x: pd.Series({"Model": ((x.P_MODEL > .5) == (x.HOME_WIN == 1)).mean(),
-                                                    "Bookmakers": ((x.MARKET_PROB > .5) == (x.HOME_WIN == 1)).mean(), "n": len(x)}))
-fig = go.Figure()
-for n, col in [("Model", ui.HOME_C), ("Bookmakers", ui.MARKET_C)]:
-    fig.add_scatter(x=mm.index, y=mm[n], mode="lines+markers", name=n, line=dict(color=col, width=2), marker=dict(size=8),
-                    hovertemplate=f"{n} %{{x|%b %Y}}: %{{y:.1%}}<extra></extra>")
-fig.update_layout(height=320, yaxis=dict(tickformat=".0%", gridcolor=ui.GRID_C, title="Winners picked"), margin=dict(l=10, r=10, t=10, b=30),
-                  paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", legend=dict(orientation="h", y=1.1))
-st.plotly_chart(fig, width="stretch")
