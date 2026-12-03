@@ -1,7 +1,8 @@
 name: Daily track record
 on:
   schedule:
-    - cron: "0 16 * * *"   # early snapshot (17:00 Brussels) + yesterday's results
+    - cron: "0 8 * * *"    # results of last night's games (09:00 Brussels, all games finished)
+    - cron: "0 16 * * *"   # early snapshot (17:00 Brussels) + any missing results
   workflow_dispatch:
 permissions:
   contents: write
