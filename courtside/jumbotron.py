@@ -1,4 +1,4 @@
-"""The centre-hung arena scoreboard: an N-sided rotating prism, one game per face (pure HTML/CSS/JS)."""
+"""The centre-hung arena scoreboard: one game per screen, neighbouring games dimmed at the sides (pure HTML/CSS/JS)."""
 import html, json
 
 SHORT = {"D_ELO": "Elo", "D_WINPCT": "Record", "D_NET10": "Form L10", "D_NETSEASON": "Net rating", "D_MARGIN10": "Margins L10",
@@ -65,11 +65,12 @@ def render(games: list, height=660) -> str:
   background:radial-gradient(circle at 10px 10px,#2a2f45 3px,transparent 4px) 0 0/22px 18px,
   radial-gradient(circle at 5px 14px,#1d2133 3px,transparent 4px) 0 0/17px 21px;-webkit-mask:linear-gradient(transparent,#000 60%)}}
 .cable{{position:absolute;top:0;width:2px;height:40px;background:linear-gradient(#333,#777)}}
-.stage{{position:absolute;top:34px;left:50%;width:min(560px,92vw);height:440px;transform:translateX(-50%);perspective:1600px}}
-.prism{{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.2,.7,.2,1)}}
+.stage{{position:absolute;top:34px;left:0;right:0;height:440px;perspective:1600px}}
+.prism{{position:absolute;inset:0;transform-style:preserve-3d}}
 .face,.side{{border:6px solid #1a1a1a;border-radius:8px;background:radial-gradient(#222 1px,transparent 1.6px) 0 0/5px 5px,var(--led-bg);
   box-shadow:0 0 0 2px #333,0 20px 60px rgba(0,0,0,.7)}}
-.face{{position:absolute;inset:0;backface-visibility:hidden;padding:12px 18px}}
+.face{{position:absolute;top:0;left:50%;width:min(560px,92vw);height:440px;margin-left:calc(min(560px,92vw) / -2);padding:12px 18px;transition:transform .6s cubic-bezier(.2,.7,.2,1),opacity .6s,filter .6s;cursor:pointer}}
+.face.c{{cursor:default;z-index:3}}
 .dot{{font-family:'DotGothic16',monospace}}
 .top{{display:flex;justify-content:space-between;align-items:center;color:var(--amber);font-size:14px;letter-spacing:1px;min-height:20px}}
 .live{{color:var(--red);animation:blink 1.2s infinite}} @keyframes blink{{50%{{opacity:.35}}}}
@@ -89,14 +90,14 @@ def render(games: list, height=660) -> str:
   text-align:center;opacity:.65;cursor:help;position:relative;margin-left:4px;vertical-align:middle;color:#ccc}}
 .q:hover::after{{content:attr(data-t);position:absolute;z-index:9;left:50%;top:18px;transform:translateX(-50%);width:210px;padding:7px 9px;
   background:#1b1f2b;border:1px solid #555;border-radius:6px;font:12px/1.35 system-ui,sans-serif;color:#eee;text-align:left;letter-spacing:0;text-transform:none}}
-.side{{position:absolute;top:70px;width:200px;padding:12px 14px;display:none}}
+.side{{position:absolute;top:104px;width:200px;padding:12px 14px;display:none;z-index:2}}
 .side h4{{margin:0 0 8px;font-size:26px;letter-spacing:2px;text-align:center}}
 .side table{{width:100%;border-collapse:collapse;font-size:13px}} .side td{{padding:3px 0;color:#bba}} .side td+td{{text-align:right;color:var(--amber)}}
-@media (min-width:1000px){{.side{{display:block}}}}
+
 #sl{{left:calc(50% - 280px - 225px)}} #sr{{left:calc(50% + 280px + 25px)}}
-.nav{{position:absolute;top:478px;left:50%;width:min(520px,100vw);transform:translateX(-50%);display:flex;justify-content:space-between;pointer-events:none}}
+.nav{{position:absolute;top:484px;left:50%;width:min(560px,100vw);transform:translateX(-50%);display:flex;justify-content:space-between;pointer-events:none}}
 .nav button{{pointer-events:auto;background:rgba(255,176,0,.12);border:1px solid var(--amber);color:var(--amber);width:42px;height:42px;border-radius:50%;font-size:20px;cursor:pointer}}
-.dots{{position:absolute;top:490px;width:100%;text-align:center;color:var(--amber);font-size:14px}}
+.dots{{position:absolute;top:536px;width:100%;text-align:center;color:var(--amber);font-size:14px}}
 .dots span{{cursor:pointer;padding:0 5px;opacity:.4}} .dots span.on{{opacity:1}}
 </style></head><body><div class="arena"><div class="crowd"></div>
 <div class="cable" style="left:calc(50% - 200px)"></div><div class="cable" style="left:calc(50% + 200px)"></div>
@@ -106,13 +107,13 @@ def render(games: list, height=660) -> str:
 <div class="dots dot" id="dots"></div></div>
 <script>
 const G={data}, TIP={tips}; const p=document.getElementById('p'); const n=Math.max(G.length,1);
-const W=Math.min(560,window.innerWidth*.92); const R=n<3?W:(W/2)/Math.tan(Math.PI/n);
+const HW=Math.min(560,window.innerWidth*.92)/2;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}}[c]));
 const q=k=>`<span class="q" data-t="${{esc(TIP[k]||k)}}">?</span>`;
 const outs=(l,m)=>l.length?`OUT${{q('out')}} `+l.map(esc).join(' · ')+(m>0?` · +${{m}} more`:''):'';
 G.forEach((g,i)=>{{
   const f=document.createElement('div'); f.className='face dot';
-  f.style.transform=n<3?`translateZ(${{i?-9999:0}}px)`:`rotateY(${{i*360/n}}deg) translateZ(${{R}}px)`;
+  f.onclick=()=>{{if(i!==k)go(i)}};
   const ph=g.p, pa=1-g.p, st=g.status==='LIVE'?`<span class="live">● LIVE · ${{esc(g.clock)}}</span>`:esc(g.status_text);
   const score=g.status==='PRE'?'':`<div style="text-align:center;margin-top:2px;font-size:24px;color:#fff">${{g.away_pts}} – ${{g.home_pts}}</div>`;
   f.innerHTML=`<div class="top"><span>${{st}}</span><span>WIN PROBABILITY${{q('wp')}}</span></div>
@@ -131,8 +132,26 @@ function side(el,ab,c,stats){{el.innerHTML=`<h4 style="color:${{c}};font-family:
 let k=0; try{{k=Math.min(n-1,+localStorage.getItem('cs_face')||0)}}catch(e){{}}
 const dots=document.getElementById('dots');
 G.forEach((g,i)=>{{const s=document.createElement('span');s.textContent=g.away+'@'+g.home;s.onclick=()=>go(i);dots.appendChild(s)}});
-function go(i){{k=(i+n)%n; p.style.transform=n<3?'':`translateZ(${{-R}}px) rotateY(${{-k*360/n}}deg)`;
-  if(n<3)[...p.children].forEach((c,j)=>c.style.transform=`translateZ(${{j===k?0:-9999}}px)`);
+function layout(){{
+  // centre screen, then the team boards beside it, then the neighbouring games: dimmed, smaller, never overlapping
+  const half=window.innerWidth/2, S=.68, GAP=22, BW=200;
+  const boards=half>=HW+GAP+BW+8;
+  const inner=boards?HW+GAP+BW:HW;
+  const nx=inner+GAP+S*HW+40;                        // centre of a neighbour screen (rotation pulls it in a little)
+  const showN=n>1&&nx-S*HW<half-70;                  // only when at least ~70px of it fits on screen
+  document.getElementById('sl').style.display=document.getElementById('sr').style.display=boards?'block':'none';
+  document.getElementById('sl').style.left=(half-HW-GAP-BW)+'px'; document.getElementById('sr').style.left=(half+HW+GAP)+'px';
+  [...p.children].forEach((c,j)=>{{
+    let d=j-k; if(d>n/2)d-=n; if(d<-n/2)d+=n;
+    c.className='face dot'+(d===0?' c':'');
+    if(d===0){{c.style.transform='none';c.style.opacity=1;c.style.filter='none';c.style.pointerEvents='auto'}}
+    else if(Math.abs(d)===1&&showN){{c.style.transform=`translateX(${{d*nx}}px) rotateY(${{-d*28}}deg) scale(${{S}})`;
+      c.style.opacity=1;c.style.filter='brightness(.3)';c.style.pointerEvents='auto'}}
+    else{{c.style.transform=`translateX(${{Math.sign(d)*(nx+300)}}px) scale(.5)`;c.style.opacity=0;c.style.pointerEvents='none'}}
+  }});
+}}
+window.addEventListener('resize',()=>layout());
+function go(i){{k=(i+n)%n; layout();
   [...dots.children].forEach((d,j)=>d.className=j===k?'on':''); try{{localStorage.setItem('cs_face',k)}}catch(e){{}}
   const g=G[k]; if(g){{side(document.getElementById('sl'),g.away,g.away_c,g.away_stats);side(document.getElementById('sr'),g.home,g.home_c,g.home_stats)}}}}
 document.getElementById('prev').onclick=()=>go(k-1); document.getElementById('next').onclick=()=>go(k+1);
