@@ -78,4 +78,4 @@ DATE,ESPN_ID,AWAY_TEAM,HOME_TEAM,TIP,P_MODEL,P_LOGIT,MARKET_PROB,OUT_EARLY,LOGGE
 2026-12-14,401910113,MIN,UTA,2026-12-15T02:00Z,0.2592,0.2325,0.3429,"MIN: Anthony Edwards, Donte DiVincenzo, Jaylen Clark, LaMelo Ball; UTA: Jaren Jackson Jr., Josh Green",2026-12-14 05:59 UTC,,,,,,,,119.0000,115.0000,0.0000
 2026-12-14,401910114,NOP,LAL,2026-12-15T03:00Z,0.8443,0.8042,0.6882,"NOP: Bennedict Mathurin, Karlo Matkovic; LAL: Luka Doncic",2026-12-14 05:59 UTC,,,,,,,,103.0000,111.0000,1.0000
 2026-12-15,401910115,SAS,CLE,2026-12-16T01:00Z,0.2655,0.3041,0.3665,"SAS: De'Aaron Fox, Jayden Quaintance, Keldon Johnson, Luke Kornet; CLE: Nae'Qwan Tomlin",2026-12-15 12:20 UTC,,,,,,,,,,
-2026-12-15,401910116,DEN,POR,2026-12-16T04:00Z,0.5642,0.5235,0.4748,"DEN: Spencer Jones; POR: Damian Lillard, Jrue Holiday, Shaedon Sharpe, Vit Krejci",2026-12-15 12:20 UTC,,,,,,,,,,
+2026-12-15,401910116,DEN,POR,2026-12-16T04:00Z,0.5642,0.5235,0.4663,"DEN: Spencer Jones; POR: Damian Lillard, Jrue Holiday, Shaedon Sharpe, Vit Krejci, Yang Hansen",2026-12-16 03:30 UTC,,,,,,,,,,
