@@ -77,5 +77,18 @@ DATE,ESPN_ID,AWAY_TEAM,HOME_TEAM,TIP,P_MODEL,P_LOGIT,MARKET_PROB,OUT_EARLY,LOGGE
 2026-12-14,401910112,ATL,PHX,2026-12-15T02:00Z,0.3946,0.4311,0.5635,"ATL: Asa Newell, CJ McCollum, Henri Veesaar, Jalen Johnson, Luguentz Dort, Mouhamed Gueye; PHX: Luke Kennard, Mark Williams",2026-12-14 05:59 UTC,,,,,,,,106.0000,124.0000,1.0000
 2026-12-14,401910113,MIN,UTA,2026-12-15T02:00Z,0.2592,0.2325,0.3429,"MIN: Anthony Edwards, Donte DiVincenzo, Jaylen Clark, LaMelo Ball; UTA: Jaren Jackson Jr., Josh Green",2026-12-14 05:59 UTC,,,,,,,,119.0000,115.0000,0.0000
 2026-12-14,401910114,NOP,LAL,2026-12-15T03:00Z,0.8443,0.8042,0.6882,"NOP: Bennedict Mathurin, Karlo Matkovic; LAL: Luka Doncic",2026-12-14 05:59 UTC,,,,,,,,103.0000,111.0000,1.0000
-2026-12-15,401910115,SAS,CLE,2026-12-16T01:00Z,0.2655,0.3041,0.3665,"SAS: De'Aaron Fox, Jayden Quaintance, Keldon Johnson, Luke Kornet; CLE: Nae'Qwan Tomlin",2026-12-15 12:20 UTC,,,,,,,,,,
-2026-12-15,401910116,DEN,POR,2026-12-16T04:00Z,0.5642,0.5235,0.4663,"DEN: Spencer Jones; POR: Damian Lillard, Jrue Holiday, Shaedon Sharpe, Vit Krejci, Yang Hansen",2026-12-16 03:30 UTC,,,,,,,,,,
+2026-12-15,401910115,SAS,CLE,2026-12-16T01:00Z,0.2655,0.3041,0.3665,"SAS: De'Aaron Fox, Jayden Quaintance, Keldon Johnson, Luke Kornet; CLE: Nae'Qwan Tomlin",2026-12-15 12:20 UTC,,,,,,,,117.0000,113.0000,0.0000
+2026-12-15,401910116,DEN,POR,2026-12-16T04:00Z,0.5642,0.5235,0.4663,"DEN: Spencer Jones; POR: Damian Lillard, Jrue Holiday, Shaedon Sharpe, Vit Krejci, Yang Hansen",2026-12-16 03:30 UTC,,,,,,,,120.0000,111.0000,0.0000
+2026-12-16,401910117,WAS,BOS,2026-12-17T00:00Z,0.8478,0.8625,0.8245,"WAS: Jamir Watkins, Justin Champagnie, Tristan Vukcevic",2026-12-16 07:34 UTC,,,,,,,,,,
+2026-12-16,401910118,LAC,CHA,2026-12-17T00:00Z,0.5671,0.5624,0.5824,"LAC: Bradley Beal, Jordan Miller, Yanic Konan Niederhauser; CHA: Kon Knueppel",2026-12-16 07:34 UTC,,,,,,,,,,
+2026-12-16,401910119,PHX,DET,2026-12-17T00:00Z,0.7318,0.7060,0.6348,"PHX: Collin Gillespie, Koa Peat, Luke Kennard, Mark Williams; DET: Cade Cunningham, Jalen Duren, Javonte Green, Paul Reed, Taurean Prince",2026-12-16 07:34 UTC,,,,,,,,,,
+2026-12-16,401910120,GSW,IND,2026-12-17T00:00Z,0.5947,0.5274,0.5252,"GSW: Jimmy Butler III, Kristaps Porzingis, Moses Moody; IND: Ben Sheppard, Johnny Furphy, Quenton Jackson",2026-12-16 07:34 UTC,,,,,,,,,,
+2026-12-16,401910121,CLE,ORL,2026-12-17T00:00Z,0.6680,0.6719,0.5918,"CLE: Nae'Qwan Tomlin; ORL: Franz Wagner, Izaiyah Nelson, Jonathan Isaac, Noah Penda, Paolo Banchero",2026-12-16 07:34 UTC,,,,,,,,,,
+2026-12-16,401910122,DAL,BKN,2026-12-17T00:30Z,0.3493,0.3459,0.4072,"DAL: Dereck Lively II, Sergio de Larrea, Tarik Biberovic; BKN: Moritz Wagner, Nolan Traore",2026-12-16 07:34 UTC,,,,,,,,,,
+2026-12-16,401910123,SAS,TOR,2026-12-17T00:30Z,0.3298,0.4081,0.4792,"SAS: De'Aaron Fox, Dylan Harper, Jayden Quaintance, Keldon Johnson, Luke Kornet; TOR: Kawhi Leonard, Trayce Jackson-Davis",2026-12-16 07:34 UTC,,,,,,,,,,
+2026-12-16,401910124,UTA,CHI,2026-12-17T01:00Z,0.6878,0.6894,0.5427,"UTA: Darryn Peterson, Josh Green; CHI: Caleb Wilson, Leonard Miller",2026-12-16 07:34 UTC,,,,,,,,,,
+2026-12-16,401910125,MIA,MEM,2026-12-17T01:00Z,0.3603,0.4392,0.4505,"MEM: Cameron Boozer, GG Jackson, Karim Lopez, Richie Saunders, Ty Jerome",2026-12-16 07:34 UTC,,,,,,,,,,
+2026-12-16,401910126,NYK,NOP,2026-12-17T01:00Z,0.2779,0.2646,0.3210,"NYK: Jordan Clarkson, Miles McBride, Mohamed Diawara; NOP: Bennedict Mathurin, Karlo Matkovic",2026-12-16 07:34 UTC,,,,,,,,,,
+2026-12-16,401910127,SAC,OKC,2026-12-17T01:00Z,0.8376,0.8368,0.8467,"SAC: Ben Simmons; OKC: Cason Wallace, Chet Holmgren, Jalen Williams, Thomas Sorber",2026-12-16 07:34 UTC,,,,,,,,,,
+2026-12-16,401910128,MIL,HOU,2026-12-17T01:30Z,0.8924,0.8808,0.8666,"MIL: Jaime Jaquez Jr., Myles Turner",2026-12-16 07:34 UTC,,,,,,,,,,
+2026-12-16,401910129,LAL,MIN,2026-12-17T02:30Z,0.5146,0.5250,0.5714,"LAL: Bronny James; MIN: Anthony Edwards, Donte DiVincenzo, Jaylen Clark",2026-12-16 07:34 UTC,,,,,,,,,,
