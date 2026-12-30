@@ -187,9 +187,9 @@ DATE,ESPN_ID,AWAY_TEAM,HOME_TEAM,TIP,P_MODEL,P_LOGIT,MARKET_PROB,OUT_EARLY,LOGGE
 2026-12-29,401910217,BKN,POR,2026-12-30T03:00Z,0.7475,0.7159,0.7518,"BKN: Nolan Traore; POR: Shaedon Sharpe, Vit Krejci",2026-12-29 21:58 UTC,0.7475,0.7159,0.7573,"BKN: Nolan Traore; POR: Shaedon Sharpe, Vit Krejci",,4.6000,2026-12-30 02:55 UTC,118.0000,132.0000,1.0000
 2026-12-29,401910218,PHI,SAC,2026-12-30T03:00Z,0.2557,0.3006,0.2489,"PHI: Ariel Hukporti, Jaylen Brown; SAC: Ben Simmons, Keegan Murray, Leaky Black",2026-12-29 21:58 UTC,0.2557,0.3006,0.2057,"PHI: Ariel Hukporti, Jaylen Brown; SAC: Ben Simmons, Keegan Murray, Leaky Black",,4.3000,2026-12-30 02:55 UTC,128.0000,85.0000,0.0000
 2026-12-29,401910219,HOU,LAL,2026-12-30T03:30Z,0.4990,0.5351,0.4748,LAL: Cameron Carr,2026-12-29 21:58 UTC,0.4990,0.5351,0.4802,HOU: Tari Eason; LAL: Cameron Carr,,4.6000,2026-12-30 03:25 UTC,113.0000,131.0000,1.0000
-2026-12-30,401910220,NOP,DET,2026-12-31T00:00Z,0.8582,0.8072,0.7568,"DET: Cade Cunningham, Jalen Duren, John Collins, Taurean Prince",2026-12-30 15:48 UTC,,,,,,,,,,
-2026-12-30,401910221,WAS,TOR,2026-12-31T00:30Z,0.6780,0.6987,0.7159,"WAS: Jamir Watkins, Justin Champagnie, Kristaps Porzingis, Moses Moody, Tristan Vukcevic; TOR: Kawhi Leonard, Scottie Barnes, Trayce Jackson-Davis",2026-12-30 15:48 UTC,,,,,,,,,,
-2026-12-30,401910222,BOS,CHI,2026-12-31T01:00Z,0.2176,0.2687,0.1837,CHI: Jalen Smith,2026-12-30 15:48 UTC,,,,,,,,,,
-2026-12-30,401910223,PHI,PHX,2026-12-31T02:00Z,0.5028,0.5797,0.5738,"PHI: Ariel Hukporti; PHX: Dillon Brooks, Koa Peat, Mark Williams",2026-12-30 15:48 UTC,,,,,,,,,,
-2026-12-30,401910224,NYK,UTA,2026-12-31T02:00Z,0.3112,0.3492,0.3569,"NYK: Miles McBride, Mohamed Diawara; UTA: Darryn Peterson, Josh Green, Jusuf Nurkic",2026-12-30 15:48 UTC,,,,,,,,,,
-2026-12-30,401910225,HOU,GSW,2026-12-31T03:00Z,0.3614,0.4246,0.2876,"GSW: Anthony Davis, De'Anthony Melton, Jimmy Butler III, Stephen Curry",2026-12-30 15:48 UTC,,,,,,,,,,
+2026-12-30,401910220,NOP,DET,2026-12-31T00:00Z,0.8582,0.8072,0.7674,"NOP: Saddiq Bey; DET: Cade Cunningham, Jalen Duren, John Collins, Taurean Prince",2026-12-30 21:44 UTC,,,,,,,,,,
+2026-12-30,401910221,WAS,TOR,2026-12-31T00:30Z,0.6780,0.6987,0.7270,"WAS: Draymond Green, Jamir Watkins, Justin Champagnie, Kristaps Porzingis, Kyshawn George, Moses Moody, Tristan Vukcevic, Will Riley; TOR: Kawhi Leonard, Scottie Barnes, Trayce Jackson-Davis",2026-12-30 21:44 UTC,,,,,,,,,,
+2026-12-30,401910222,BOS,CHI,2026-12-31T01:00Z,0.2176,0.2687,0.1763,BOS: Devin Carter; CHI: Jalen Smith,2026-12-30 21:44 UTC,,,,,,,,,,
+2026-12-30,401910223,PHI,PHX,2026-12-31T02:00Z,0.5028,0.5797,0.6077,"PHI: Ariel Hukporti, Joel Embiid, LeBron James; PHX: Dillon Brooks, Koa Peat, Mark Williams",2026-12-30 21:44 UTC,,,,,,,,,,
+2026-12-30,401910224,NYK,UTA,2026-12-31T02:00Z,0.3112,0.3492,0.3569,"NYK: Miles McBride, Mohamed Diawara; UTA: Darryn Peterson, Josh Green, Jusuf Nurkic",2026-12-30 21:44 UTC,,,,,,,,,,
+2026-12-30,401910225,HOU,GSW,2026-12-31T03:00Z,0.3614,0.4246,0.3947,"HOU: Fred VanVleet, Kevin Durant; GSW: Anthony Davis, De'Anthony Melton, Jimmy Butler III, Stephen Curry",2026-12-30 21:44 UTC,,,,,,,,,,
