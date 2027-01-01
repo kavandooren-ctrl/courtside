@@ -201,4 +201,4 @@ DATE,ESPN_ID,AWAY_TEAM,HOME_TEAM,TIP,P_MODEL,P_LOGIT,MARKET_PROB,OUT_EARLY,LOGGE
 2026-12-31,401910231,BKN,SAC,2026-12-31T23:00Z,0.4201,0.4495,0.3635,"BKN: Nolan Traore; SAC: Ben Simmons, De'Andre Hunter, Gabe Vincent, Leaky Black",2026-12-31 21:40 UTC,,,,,,,,,,
 2026-12-31,401910232,LAL,NOP,2027-01-01T01:00Z,0.1532,0.2274,0.1834,NOP: Zion Williamson,2026-12-31 21:40 UTC,,,,,,,,,,
 2026-12-31,401910233,MIA,OKC,2027-01-01T01:00Z,0.6894,0.6570,0.5427,"OKC: Ajay Mitchell, Cason Wallace, Chet Holmgren, Jalen Williams, Thomas Sorber",2026-12-31 21:40 UTC,,,,,,,,,,
-2026-12-31,401910234,NYK,PHX,2027-01-01T02:00Z,0.4956,0.4971,0.5273,"NYK: Landry Shamet, Miles McBride, Mohamed Diawara, OG Anunoby; PHX: Dillon Brooks, Koa Peat, Mark Williams",2026-12-31 21:40 UTC,,,,,,,,,,
+2026-12-31,401910234,NYK,PHX,2027-01-01T02:00Z,0.4956,0.4971,0.5273,"NYK: Landry Shamet, Miles McBride, Mohamed Diawara, OG Anunoby; PHX: Dillon Brooks, Koa Peat, Mark Williams",2026-12-31 21:40 UTC,0.4956,0.4971,0.4780,"NYK: Landry Shamet, Miles McBride, Mohamed Diawara, OG Anunoby; PHX: Dejounte Murray, Dillon Brooks, Koa Peat, Mark Williams",,4.8000,2027-01-01 01:55 UTC,,,
